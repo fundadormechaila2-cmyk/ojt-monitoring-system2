@@ -14,6 +14,7 @@ import { PencilLine, Plus, Search, Trash2, X } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { db } from "../../services/firebase";
 import { DataCard, PageHero } from "../../components/WorkspaceUI";
+import JournalPrintPreview from "../../components/JournalPrintPreview";
 import "../../styles/student-portal.css";
 
 const journalCollection = "journals";
@@ -81,6 +82,8 @@ function StudentReports() {
   const { user } = useAuth();
   const [records, setRecords] = useState([]);
   const [loadedUid, setLoadedUid] = useState(null);
+  const [studentInfo, setStudentInfo] = useState({ uid: "", record: null, error: "" });
+  const [journalLoadError, setJournalLoadError] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
@@ -113,6 +116,30 @@ function StudentReports() {
 
   useEffect(() => {
     if (!user?.uid) return undefined;
+    return onSnapshot(
+      query(collection(db, "students"), where("studentUid", "==", user.uid)),
+      (snapshot) => {
+        setStudentInfo({
+          uid: user.uid,
+          record: snapshot.empty
+            ? null
+            : { id: snapshot.docs[0].id, ...snapshot.docs[0].data() },
+          error: "",
+        });
+      },
+      (loadError) => {
+        console.error("Unable to load student information for journal printing:", loadError);
+        setStudentInfo({
+          uid: user.uid,
+          record: null,
+          error: "Student information could not be loaded. Please try again before printing.",
+        });
+      },
+    );
+  }, [user?.uid]);
+
+  useEffect(() => {
+    if (!user?.uid) return undefined;
     const recordsQuery = query(
       collection(db, journalCollection),
       where("studentUid", "==", user.uid),
@@ -122,9 +149,13 @@ function StudentReports() {
       (snapshot) => {
         setRecords(snapshot.docs.map((record) => ({ id: record.id, ...record.data() })));
         setLoadedUid(user.uid);
+        setJournalLoadError("");
       },
       (loadError) => {
         console.error("Unable to load journal records:", loadError);
+        setJournalLoadError(
+          getJournalAccessError(loadError, "load your journal records"),
+        );
         setMessage({
           type: "error",
           text: getJournalAccessError(loadError, "load your journal records"),
@@ -148,6 +179,13 @@ function StudentReports() {
       ].some((value) => String(value || "").toLowerCase().includes(query)),
     );
   }, [loadedUid, records, search, user?.uid]);
+  const printableStudent = {
+    ...user,
+    ...(studentInfo.uid === user?.uid ? studentInfo.record : null),
+  };
+  const printError =
+    journalLoadError ||
+    (studentInfo.uid === user?.uid ? studentInfo.error : "");
 
   const handleChange = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -306,23 +344,40 @@ function StudentReports() {
       <DataCard className="student-card student-panel">
         <div className="student-panel-header journal-panel-header">
           <div>
-            <p className="student-panel-subtitle">Weekly tracking</p>
-            <h2 className="student-panel-title">Report Management</h2>
+            <p className="student-panel-subtitle">Daily tracking</p>
+            <h2 className="student-panel-title">
+              Daily Record of Activities and Learning Experiences
+            </h2>
           </div>
-          <div className="student-field journal-search">
-            <div className="journal-search-input">
-              <Search
-                size={14}
-                aria-hidden="true"
-              />
-              <input
-                id="reportSearch"
-                type="text"
-                aria-label="Search reports"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search reports"
-                style={{ paddingLeft: "32px" }}
+          <div className="student-panel-heading-actions">
+            <div className="student-field journal-search">
+              <div className="journal-search-input">
+                <Search
+                  size={14}
+                  aria-hidden="true"
+                />
+                <input
+                  id="reportSearch"
+                  type="text"
+                  aria-label="Search reports"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search reports"
+                  style={{ paddingLeft: "32px" }}
+                />
+              </div>
+            </div>
+            <div className="journal-action-group">
+              <JournalPrintPreview
+                student={printableStudent}
+                entries={loadedUid === user?.uid ? records : []}
+                disabled={
+                  loading ||
+                  !user?.uid ||
+                  loadedUid !== user.uid ||
+                  studentInfo.uid !== user.uid
+                }
+                error={printError}
               />
             </div>
           </div>
@@ -360,18 +415,19 @@ function StudentReports() {
                 <th>Skills Learned</th>
                 <th>Problems Encountered</th>
                 <th>Reflection</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
             {loading ? (
               <tr>
-                <td colSpan={5}>
+                <td colSpan={6}>
                   <div className="student-empty-state">Loading journal records...</div>
                 </td>
               </tr>
             ) : filteredRecords.length === 0 ? (
               <tr>
-                <td colSpan={5}>
+                <td colSpan={6}>
                   <div className="student-empty-state">
                     {search ? "No journal records found." : "No journal records yet."}
                   </div>
@@ -430,15 +486,21 @@ function StudentReports() {
                     </td>
                     <td>
                       {isEditing ? (
-                        <>
-                          <textarea
-                            value={editForm.reflection}
-                            onChange={(event) => handleEditChange("reflection", event.target.value)}
-                            aria-label="Reflection"
-                            rows={3}
-                            style={editFieldStyle}
-                          />
-                          <div className="student-header-actions journal-row-actions" style={{ marginTop: "8px" }}>
+                        <textarea
+                          value={editForm.reflection}
+                          onChange={(event) => handleEditChange("reflection", event.target.value)}
+                          aria-label="Reflection"
+                          rows={3}
+                          style={editFieldStyle}
+                        />
+                      ) : (
+                        record.reflection
+                      )}
+                    </td>
+                    <td className="journal-actions-cell">
+                      <div className="student-header-actions journal-row-actions">
+                        {isEditing ? (
+                          <>
                             <button
                               type="button"
                               className="student-button primary"
@@ -458,12 +520,9 @@ function StudentReports() {
                             >
                               Cancel
                             </button>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="journal-reflection-actions">
-                          <span>{record.reflection}</span>
-                          <div className="student-header-actions journal-row-actions">
+                          </>
+                        ) : (
+                          <>
                             <button
                               type="button"
                               className="journal-icon-button edit"
@@ -483,9 +542,9 @@ function StudentReports() {
                             >
                               <Trash2 size={14} />
                             </button>
-                          </div>
-                        </div>
-                      )}
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

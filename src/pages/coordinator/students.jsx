@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Eye, Search } from "lucide-react";
 import { COURSES } from "../../constants/courses";
+import DepartmentBadge from "../../components/DepartmentBadge";
 import { CoordinatorState, normalizedStudents, useCoordinatorData, useFilteredStudents } from "./coordinatorData.jsx";
-import { DataCard, PageHero, Pill, StatusBadge } from "../../components/WorkspaceUI";
+import { DataCard, PageHero, StatusBadge } from "../../components/WorkspaceUI";
 import "../../styles/students-data.css";
 
 function Students() {
@@ -52,7 +53,7 @@ function Students() {
                     <tr key={student.id}>
                       <td><strong>{student.name}</strong></td>
                       <td>{student.studentId || "-"}</td>
-                      <td><Pill tone="course">{student.course}</Pill></td>
+                      <td><DepartmentBadge value={student.course} /></td>
                       <td>{student.company}</td>
                       <td>{student.completed} / {student.required}</td>
                       <td><StatusBadge value={student.status} /></td>
@@ -68,7 +69,7 @@ function Students() {
           <div className="coordinator-modal-backdrop" role="presentation" onClick={(event) => event.target === event.currentTarget && setSelected(null)}>
             <section className="coordinator-modal" role="dialog" aria-modal="true">
               <header><h2>{selected.name}</h2><button type="button" onClick={() => setSelected(null)} aria-label="Close">×</button></header>
-              <dl><div><dt>Student ID</dt><dd>{selected.studentId || "-"}</dd></div><div><dt>Program</dt><dd>{selected.course}</dd></div><div><dt>Company</dt><dd>{selected.company}</dd></div><div><dt>OJT progress</dt><dd>{selected.completed} of {selected.required} hours ({Math.round((selected.completed / selected.required) * 100)}%)</dd></div></dl>
+              <dl><div><dt>Student ID</dt><dd>{selected.studentId || "-"}</dd></div><div><dt>Program</dt><dd><DepartmentBadge value={selected.course} /></dd></div><div><dt>Company</dt><dd>{selected.company}</dd></div><div><dt>OJT progress</dt><dd>{selected.completed} of {selected.required} hours ({Math.round((selected.completed / selected.required) * 100)}%)</dd></div></dl>
             </section>
           </div>
         )}

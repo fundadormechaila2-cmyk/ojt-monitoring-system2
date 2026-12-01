@@ -398,9 +398,9 @@
 }
 
 .workspace-pill-course {
-  border-color: #f3d4bc;
-  background: #fff0e5;
-  color: #99521b;
+  border-color: #d7dce3;
+  background: #f0f2f5;
+  color: #4b5563;
 }
 
 .workspace-pill-success {
@@ -479,16 +479,35 @@
 .department-badge,
 .workspace-pill[data-tone="course"] {
   min-width: 0;
-  border-color: #f3d4bc;
-  background: #fff0e5;
-  color: #99521b;
   border-radius: 0;
 }
 
-.department-badge[data-department] {
-  border-color: #f3d4bc;
+.department-badge[data-course-color="gray"],
+.workspace-pill[data-tone="course"][data-course-color="gray"] {
+  border-color: #d7dce3;
+  background: #f0f2f5;
+  color: #4b5563;
+}
+
+.department-badge[data-course-color="orange"],
+.workspace-pill[data-tone="course"][data-course-color="orange"] {
   background: #fff0e5;
-  color: #99521b;
+  border-color: #ffd1ad;
+  color: #a64b00;
+}
+
+.department-badge[data-course-color="yellow"],
+.workspace-pill[data-tone="course"][data-course-color="yellow"] {
+  border-color: #f2df83;
+  background: #fff7cc;
+  color: #775900;
+}
+
+.department-badge[data-course-color="blue"],
+.workspace-pill[data-tone="course"][data-course-color="blue"] {
+  border-color: #c4d9ff;
+  background: #e8f1ff;
+  color: #1e56a0;
 }
 
 :is(

@@ -14,6 +14,7 @@ import { useAuth } from "../../context/useAuth";
 import { db } from "../../services/firebase";
 import { withoutArchived } from "../../services/recordState";
 import { DataCard, PageHero } from "../../components/WorkspaceUI";
+import JournalPrintPreview from "../../components/JournalPrintPreview";
 import DepartmentBadge from "../../components/DepartmentBadge";
 import { recordDepartmentId } from "../../constants/departments";
 import "../../styles/coordinator-journals.css";
@@ -281,6 +282,14 @@ function StudentJournals() {
                 <ArrowLeft size={16} aria-hidden="true" />
                 Back to Student List
               </button>
+              <div className="journal-action-group">
+                <JournalPrintPreview
+                  student={selectedStudent}
+                  entries={selectedJournals}
+                  disabled={journalsLoading || Boolean(selectedJournalError)}
+                  error={selectedJournalError}
+                />
+              </div>
               <div className="coordinator-journals-student-meta">
                 <span className="coordinator-journals-meta-item">
                   <small>Student ID</small>

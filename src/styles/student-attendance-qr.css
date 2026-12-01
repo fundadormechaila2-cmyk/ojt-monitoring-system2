@@ -283,7 +283,7 @@
   background: #f8fafc;
 }
 
-.attendance-record-toolbar .attendance-record-print {
+.attendance-record-toolbar .attendance-record-download {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -294,9 +294,33 @@
   font-weight: 700;
 }
 
-.attendance-record-toolbar .attendance-record-print:hover {
+.attendance-record-toolbar .attendance-record-download:hover {
   border-color: #103b72;
   background: #103b72;
+}
+
+.attendance-record-toolbar button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.attendance-record-print-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  margin: 18px 0 12px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #164b8e;
+  font: 700 13px Arial, Helvetica, sans-serif;
+  cursor: pointer;
+}
+
+.attendance-record-print-back:hover {
+  border-color: #164b8e;
+  background: #f8fafc;
 }
 
 .attendance-record-paper {
@@ -360,6 +384,18 @@
   margin: 0 0 10px;
   color: #111;
   font-size: 12px;
+}
+
+.attendance-record-print-error {
+  margin: 0 0 12px;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.attendance-record-pdf-status {
+  margin: 0 0 12px;
+  color: #166534;
+  font-size: 13px;
 }
 
 .attendance-record-table-wrap {
@@ -446,7 +482,7 @@
     justify-content: space-between;
   }
 
-  .attendance-record-toolbar .attendance-record-print {
+  .attendance-record-toolbar .attendance-record-download {
     flex: 1 1 auto;
     justify-content: center;
   }

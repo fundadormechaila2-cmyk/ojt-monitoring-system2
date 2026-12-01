@@ -1,0 +1,455 @@
+.journal-print-trigger,
+.journal-print-action,
+.journal-print-clear,
+.journal-print-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #cbd8e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #245eaa;
+  font: 700 12px "Trebuchet MS", "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+
+.journal-print-trigger {
+  justify-self: start;
+  width: fit-content;
+}
+
+.journal-action-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.journal-print-trigger:hover,
+.journal-print-action:hover,
+.journal-print-clear:hover:not(:disabled) {
+  border-color: #9ab7e9;
+  background: #f5f9ff;
+}
+
+.journal-print-trigger:disabled,
+.journal-print-action:disabled,
+.journal-print-clear:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.journal-print-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 18px 22px 0;
+  padding: 8px 12px;
+  border: 1px solid #cbd8e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #245eaa;
+  font: 700 12px "Trebuchet MS", "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+
+.journal-print-back:hover {
+  border-color: #9ab7e9;
+  background: #f5f9ff;
+}
+
+.journal-print-overlay {
+  position: fixed;
+  z-index: 3000;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  padding: 24px;
+  background: rgba(15, 29, 48, 0.64);
+}
+
+.journal-print-dialog {
+  width: min(100%, 1120px);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  border: 1px solid #dce5ef;
+  border-radius: 14px;
+  background: #f1f4f8;
+  box-shadow: 0 24px 70px rgba(10, 25, 45, 0.3);
+}
+
+.journal-print-controls {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 20px;
+  padding: 18px 22px;
+  border-bottom: 1px solid #dce5ef;
+  background: #fff;
+}
+
+.journal-print-controls > div:first-child p {
+  margin: 0 0 4px;
+  color: #718096;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.journal-print-controls h2 {
+  margin: 0;
+  color: #17345d;
+  font-size: 18px;
+}
+
+.journal-print-close {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: #536176;
+}
+
+.journal-print-options {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.journal-print-options label {
+  display: grid;
+  gap: 5px;
+  color: #536176;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.journal-print-options input {
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid #d5deea;
+  border-radius: 7px;
+  background: #fff;
+  color: #25334a;
+  font: inherit;
+}
+
+.journal-print-count {
+  align-self: center;
+  margin-left: auto;
+  color: #63748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.journal-print-action {
+  min-height: 36px;
+  border-color: #2868c7;
+  background: #2868c7;
+  color: #fff;
+}
+
+.journal-print-action:hover {
+  border-color: #1d5eaa;
+  background: #1d5eaa;
+}
+
+.journal-print-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #a33b43;
+  font-size: 12px;
+}
+
+.journal-print-status {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #166534;
+  font-size: 12px;
+}
+
+.journal-print-document {
+  box-sizing: border-box;
+  width: min(100%, 210mm);
+  min-height: 297mm;
+  margin: 22px auto;
+  padding: 17mm 16mm;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(27, 55, 91, 0.12);
+  color: #1f2937;
+  font-family: Arial, "Segoe UI", sans-serif;
+  font-size: 10pt;
+  line-height: 1.5;
+}
+
+.journal-print-document-heading {
+  padding-bottom: 11mm;
+  border-bottom: 2px solid #1d5eaa;
+  text-align: center;
+}
+
+.journal-print-document-heading p {
+  margin: 0 0 4px;
+  color: #17345d;
+  font-size: 14pt;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.journal-print-document-heading h1 {
+  margin: 4px 0;
+  color: #17345d;
+  font-size: 19pt;
+}
+
+.journal-print-document-heading span {
+  color: #536176;
+  font-size: 9pt;
+}
+
+.journal-print-student,
+.journal-print-entries {
+  margin-top: 8mm;
+}
+
+.journal-print-student > h2,
+.journal-print-entries > h2 {
+  margin: 0 0 4mm;
+  padding-bottom: 2mm;
+  border-bottom: 1px solid #cbd8e8;
+  color: #17345d;
+  font-size: 12pt;
+}
+
+.journal-print-student dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3mm 8mm;
+  margin: 0;
+}
+
+.journal-print-student dl > div {
+  min-width: 0;
+}
+
+.journal-print-student dt {
+  margin: 0 0 1mm;
+  color: #536176;
+  font-size: 8pt;
+  font-weight: 700;
+}
+
+.journal-print-student dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.journal-print-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.journal-print-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border: 1px solid #d9e2ed;
+}
+
+.journal-print-table th,
+.journal-print-table td {
+  padding: 3mm 2mm;
+  border: 1px solid #d9e2ed;
+  vertical-align: top;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.journal-print-table th {
+  background: #edf3fa;
+  color: #415875;
+  font-size: 8pt;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.journal-print-table th:nth-child(1),
+.journal-print-table td:nth-child(1) {
+  width: 13%;
+}
+
+.journal-print-table th:nth-child(2),
+.journal-print-table td:nth-child(2) {
+  width: 21%;
+}
+
+.journal-print-table th:nth-child(3),
+.journal-print-table td:nth-child(3) {
+  width: 18%;
+}
+
+.journal-print-table th:nth-child(4),
+.journal-print-table td:nth-child(4) {
+  width: 23%;
+}
+
+.journal-print-table th:nth-child(5),
+.journal-print-table td:nth-child(5) {
+  width: 25%;
+}
+
+.journal-print-table tbody tr:nth-child(even) td {
+  background: #f8fafd;
+}
+
+.journal-print-table td {
+  color: #1f2937;
+  white-space: pre-wrap;
+  word-break: normal;
+}
+
+.journal-print-table td:first-child {
+  white-space: normal;
+}
+
+.journal-print-empty {
+  margin: 0;
+  color: #1f2937;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.journal-print-empty {
+  padding: 4mm;
+  border: 1px solid #dce5ef;
+}
+
+@page journal-print {
+  size: A4 portrait;
+  margin: 17mm 16mm 20mm;
+
+  @bottom-right {
+    color: #536176;
+    font: 9pt Arial, sans-serif;
+    content: "Page " counter(page) " of " counter(pages);
+  }
+}
+
+@media (max-width: 680px) {
+  .journal-print-overlay {
+    padding: 10px;
+  }
+
+  .journal-print-dialog {
+    max-height: calc(100vh - 20px);
+  }
+
+  .journal-print-controls {
+    padding: 14px;
+  }
+
+  .journal-print-options {
+    align-items: stretch;
+  }
+
+  .journal-print-options label {
+    flex: 1 1 130px;
+  }
+
+  .journal-print-count {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .journal-print-document {
+    width: 100%;
+    min-height: 0;
+    margin: 10px auto;
+    padding: 24px;
+  }
+}
+
+@media print {
+  body > :not(.journal-print-overlay) {
+    display: none !important;
+  }
+
+  .journal-print-overlay {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .journal-print-dialog {
+    width: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  .journal-print-controls,
+  .journal-print-close,
+  .journal-print-back {
+    display: none !important;
+  }
+
+  .journal-print-document {
+    page: journal-print;
+    width: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    font-size: 10pt;
+  }
+
+  .journal-print-document-heading,
+  .journal-print-student > h2,
+  .journal-print-entries > h2 {
+    break-after: avoid-page;
+    page-break-after: avoid;
+  }
+
+  .journal-print-student dl > div {
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+
+  .journal-print-table-wrap {
+    overflow: visible;
+  }
+
+  .journal-print-table thead {
+    display: table-header-group;
+  }
+
+  .journal-print-table tr {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .journal-print-table th,
+  .journal-print-table td {
+    break-inside: auto;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    orphans: 3;
+    widows: 3;
+  }
+}

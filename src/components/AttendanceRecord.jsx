@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
-import { Printer } from "lucide-react";
+import { FileDown } from "lucide-react";
 import { formatAttendanceDate } from "../services/attendanceRecord";
 
 function AttendanceRecord({
   studentName,
   studentId,
+  course,
+  company,
   academicYear,
   records,
   loading,
@@ -12,17 +14,40 @@ function AttendanceRecord({
   studentRecordError,
 }) {
   const [dateFilter, setDateFilter] = useState("");
+  const [pdfError, setPdfError] = useState("");
+  const [pdfStatus, setPdfStatus] = useState("");
+  const [pdfLoading, setPdfLoading] = useState(false);
   const visibleRecords = useMemo(
     () => records.filter((record) => !dateFilter || record.date === dateFilter),
     [records, dateFilter],
   );
+  const downloadAttendanceRecordPdf = async () => {
+    setPdfError("");
+    setPdfStatus("");
+    setPdfLoading(true);
+    try {
+      const { downloadAttendancePdf } = await import("../services/attendancePdf.js");
+      downloadAttendancePdf(
+        { studentName, studentId, course, company, academicYear },
+        visibleRecords,
+        records,
+        dateFilter,
+      );
+      setPdfStatus("Attendance record PDF downloaded. Open it from your downloads to print.");
+    } catch (downloadError) {
+      console.error("Unable to generate the attendance record PDF:", downloadError);
+      setPdfError("Unable to generate the attendance record PDF. Please try again.");
+    } finally {
+      setPdfLoading(false);
+    }
+  };
 
   return (
     <section className="student-attendance-history">
       <div className="attendance-record-toolbar">
         <div className="attendance-record-toolbar-heading">
           <h2>Attendance History</h2>
-          <p>{dateFilter ? "Only the selected date will be printed." : "View and print your OJT attendance record."}</p>
+          <p>{dateFilter ? "Only the selected date will be included in the PDF." : "View and download your OJT attendance record as a PDF."}</p>
         </div>
         <div className="attendance-record-toolbar-actions">
           <label>
@@ -40,14 +65,24 @@ function AttendanceRecord({
           )}
           <button
             type="button"
-            className="attendance-record-print"
-            onClick={() => window.print()}
+            className="attendance-record-download"
+            onClick={downloadAttendanceRecordPdf}
+            disabled={pdfLoading || loading || Boolean(error)}
           >
-            <Printer size={16} aria-hidden="true" />
-            Print Attendance Record
+            <FileDown size={16} aria-hidden="true" />
+            {pdfLoading ? "Preparing PDF..." : "Download Attendance Record (PDF)"}
           </button>
         </div>
       </div>
+
+      {pdfError && (
+        <p className="attendance-record-print-error" role="alert">
+          {pdfError}
+        </p>
+      )}
+      {pdfStatus && (
+        <p className="attendance-record-pdf-status" role="status">{pdfStatus}</p>
+      )}
 
       <div className="attendance-record-paper">
         <header className="attendance-record-heading">

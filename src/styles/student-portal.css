@@ -420,44 +420,76 @@
 
 .student-portal-page .journal-table {
   display: table;
-  min-width: 760px;
+  min-width: 1060px;
   table-layout: fixed;
   border-collapse: collapse;
+  border: 1px solid #d9e2ed;
 }
 
 .student-portal-page .journal-table th,
 .student-portal-page .journal-table td {
+  padding: 12px 10px;
+  border: 1px solid #d9e2ed;
   vertical-align: top;
   overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.student-portal-page .journal-table th {
+  background: #edf3fa;
+  color: #415875;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.student-portal-page .journal-table tbody tr:nth-child(even) td {
+  background: #f8fafd;
+}
+
+.student-portal-page .journal-table tbody tr:hover td {
+  background: #f1f6fc;
 }
 
 .student-portal-page .journal-table th:nth-child(1),
 .student-portal-page .journal-table td:nth-child(1) {
-  width: 15%;
+  width: 12%;
 }
 
 .student-portal-page .journal-table th:nth-child(2),
 .student-portal-page .journal-table td:nth-child(2) {
-  width: 20%;
+  width: 18%;
 }
 
 .student-portal-page .journal-table th:nth-child(3),
 .student-portal-page .journal-table td:nth-child(3) {
-  width: 18%;
+  width: 17%;
 }
 
 .student-portal-page .journal-table th:nth-child(4),
 .student-portal-page .journal-table td:nth-child(4) {
-  width: 23%;
+  width: 20%;
 }
 
 .student-portal-page .journal-table th:nth-child(5),
 .student-portal-page .journal-table td:nth-child(5) {
-  width: 24%;
+  width: 23%;
+}
+
+.student-portal-page .journal-table th:nth-child(6),
+.student-portal-page .journal-table td:nth-child(6) {
+  width: 10%;
 }
 
 .student-portal-page .journal-table td:first-child {
   white-space: nowrap;
+}
+
+.student-portal-page .journal-table .journal-actions-cell {
+  text-align: center;
+}
+
+.student-portal-page .journal-table .journal-actions-cell .journal-row-actions {
+  justify-content: center;
 }
 
 .journal-row-actions {
@@ -939,6 +971,10 @@
   .journal-search {
     flex: none;
     width: 100%;
+  }
+
+  .student-panel-heading-actions {
+    flex-wrap: wrap;
   }
 
   .student-overview-grid,

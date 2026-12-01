@@ -65,6 +65,22 @@ function Attendance() {
     studentRecord?.studentID ||
     studentRecord?.idNumber ||
     profileStudentId;
+  const attendanceCourse =
+    studentRecord?.course ||
+    studentRecord?.program ||
+    studentRecord?.department ||
+    studentRecord?.courseProgram ||
+    user?.course ||
+    user?.program ||
+    user?.department ||
+    "Not provided";
+  const attendanceCompany =
+    studentRecord?.company ||
+    studentRecord?.partnerCompanyName ||
+    studentRecord?.partnerCompany ||
+    studentRecord?.companyName ||
+    user?.company ||
+    "Not assigned";
   const attendanceAcademicYear =
     studentRecord?.schoolYear || user?.schoolYear || "Not provided";
   const currentAttendanceState = attendanceState.uid === studentUid
@@ -303,6 +319,8 @@ function Attendance() {
       <AttendanceRecord
         studentName={attendanceStudentName}
         studentId={attendanceStudentId}
+        course={attendanceCourse}
+        company={attendanceCompany}
         academicYear={attendanceAcademicYear}
         records={attendanceRecords}
         loading={attendanceLoading}

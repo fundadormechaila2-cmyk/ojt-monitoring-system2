@@ -13,6 +13,7 @@ import { updateEmail } from "firebase/auth";
 import { X } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 import { DataCard, PageHero } from "../../components/WorkspaceUI";
+import DepartmentBadge from "../../components/DepartmentBadge";
 import { auth, db } from "../../services/firebase";
 import { studentAccountRef } from "../../services/studentAccountService";
 import "../../styles/student-portal.css";
@@ -181,7 +182,11 @@ function Profile() {
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 8, color: "#4b5563", fontSize: 18 }}>
               <span>{profile.studentId || "No student ID"}</span>
               <span style={{ opacity: 0.7 }}>•</span>
-              <span>{profile.program || "No program"}</span>
+              {profile.program ? (
+                <DepartmentBadge value={profile.program} />
+              ) : (
+                <span>No program</span>
+              )}
             </div>
             <p style={{ marginTop: 10, color: "#374151", fontSize: 18 }}>School Year: {profile.schoolYear || "Not assigned"}</p>
           </div>

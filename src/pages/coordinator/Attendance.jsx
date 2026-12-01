@@ -123,6 +123,10 @@ function Attendance() {
             studentName={selectedStudent.fullName || selectedStudent.name || selectedStudent.studentName ||
               `${selectedStudent.firstName || ""} ${selectedStudent.lastName || ""}`.trim() || "Student"}
             studentId={selectedStudent.studentId || selectedStudent.studentID || selectedStudent.idNumber || "No student ID"}
+            course={selectedStudent.course || selectedStudent.program || selectedStudent.department ||
+              selectedStudent.courseProgram || "Not provided"}
+            company={selectedStudent.company || selectedStudent.partnerCompanyName ||
+              selectedStudent.partnerCompany || selectedStudent.companyName || "Not assigned"}
             academicYear={selectedStudent.schoolYear || "Not provided"}
             records={studentRecords}
             loading={Boolean(selectedStudentUid) && !currentAttendance}

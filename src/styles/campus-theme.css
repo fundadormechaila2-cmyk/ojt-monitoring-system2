@@ -27,31 +27,6 @@
   word-break: normal;
 }
 
-.department-badge[data-department="BSIT"] {
-  --department-bg: #f0f2f5;
-  --department-border: #d7dce3;
-  --department-ink: #4b5563;
-}
-
-.department-badge[data-department="BSHM"] {
-  --department-bg: #fff0e5;
-  --department-border: #ffd1ad;
-  --department-ink: #a64b00;
-}
-
-.department-badge[data-department="BSED"],
-.department-badge[data-department="BEED"] {
-  --department-bg: #e8f1ff;
-  --department-border: #c4d9ff;
-  --department-ink: #1e56a0;
-}
-
-.department-badge[data-department="BSBA"] {
-  --department-bg: #fff7cc;
-  --department-border: #f2df83;
-  --department-ink: #775900;
-}
-
 .admin-header {
   width: calc(100% - 28px);
   margin: 10px 14px 0;
