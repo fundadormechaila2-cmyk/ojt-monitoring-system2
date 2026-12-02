@@ -37,7 +37,12 @@ test("users can create immutable Terms acceptance records only for themselves", 
       {
         method: "PATCH",
         headers: { Authorization: "Bearer owner", "Content-Type": "application/json" },
-        body: JSON.stringify({ fields: { role: { stringValue: role } } }),
+        body: JSON.stringify({ fields: {
+          role: { stringValue: role },
+          status: { stringValue: "ACTIVE" },
+          isActive: { booleanValue: true },
+          isArchived: { booleanValue: false },
+        } }),
       },
     );
     assert.ok(response.ok, `Unable to seed emulator: ${await response.text()}`);

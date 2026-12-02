@@ -45,7 +45,12 @@ test("admins create separate accounts and Firebase setup links work", async (t) 
     );
     assert.ok(response.ok, `Unable to seed emulator: ${response.status}`);
   }
-  await seed(`users/${admin.user.uid}`, { role: { stringValue: "admin" } });
+  await seed(`users/${admin.user.uid}`, {
+    role: { stringValue: "admin" },
+    status: { stringValue: "ACTIVE" },
+    isActive: { booleanValue: true },
+    isArchived: { booleanValue: false },
+  });
   await seed("students/roster", {
     course: { stringValue: "BSIT" },
     studentId: { stringValue: "123" },
@@ -103,6 +108,9 @@ test("admins create separate accounts and Firebase setup links work", async (t) 
   await signInWithEmailAndPassword(firebase.auth, coordinator.email, "NewPassword1!");
   await seed(`users/${coordinator.uid}`, {
     role: { stringValue: "coordinator" },
+    status: { stringValue: "ACTIVE" },
+    isActive: { booleanValue: true },
+    isArchived: { booleanValue: false },
     department: { stringValue: "BSIT" },
     departmentId: { stringValue: "BSIT" },
   });
@@ -112,7 +120,11 @@ test("admins create separate accounts and Firebase setup links work", async (t) 
   }), /do not have permission to create this user/i);
   const pendingSupervisor = await createUserWithEmailAndPassword(secondaryAuth, "pending@gmail.com", "TempPassword1!");
   await seed(`users/${pendingSupervisor.user.uid}`, {
-    role: { stringValue: "supervisor" }, mustChangePassword: { booleanValue: true },
+    role: { stringValue: "supervisor" },
+    status: { stringValue: "ACTIVE" },
+    isActive: { booleanValue: true },
+    isArchived: { booleanValue: false },
+    mustChangePassword: { booleanValue: true },
   });
   await seed("partnerCompanies/example", { name: { stringValue: "Example" } });
   await signOut(firebase.auth);

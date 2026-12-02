@@ -270,8 +270,6 @@ export async function isAccountManagementAvailable() {
 export function describeRelatedRecords(related) {
   const labels = {
     attendance: "attendance and OJT log records",
-    evaluations: "evaluations",
-    applications: "applications",
     journals: "journal entries",
     qrScans: "QR scan records",
     loginActivity: "login activity entries",

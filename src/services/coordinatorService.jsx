@@ -11,16 +11,6 @@ export const getAssignedStudents = async () => {
   }));
 };
 
-// Get all applications
-export const getApplications = async () => {
-  const snapshot = await getDocs(collection(db, "applications"));
-
-  return snapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-  }));
-};
-
 // Get attendance records
 export const getAttendanceRecords = async () => {
   const snapshot = await getDocs(collection(db, "attendance"));

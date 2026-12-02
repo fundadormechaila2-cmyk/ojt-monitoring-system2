@@ -133,8 +133,9 @@ function StudentJournals() {
 
     const uids = studentUidKey.split("|");
     const uidChunks = [];
-    for (let index = 0; index < uids.length; index += 30) {
-      uidChunks.push(uids.slice(index, index + 30));
+    const uidChunkSize = 4;
+    for (let index = 0; index < uids.length; index += uidChunkSize) {
+      uidChunks.push(uids.slice(index, index + uidChunkSize));
     }
 
     let active = true;

@@ -178,6 +178,17 @@ async function getUserProfile(uid) {
   return userSnapshot.exists ? userSnapshot.data() : null;
 }
 
+function isActivePrivilegedProfile(profile, role) {
+  return (
+    profile?.role === role &&
+    profile.status === "ACTIVE" &&
+    profile.isActive !== false &&
+    profile.isArchived !== true &&
+    !profile.mustChangePassword &&
+    isAccountLive(profile)
+  );
+}
+
 function getStudentNumber(profile, fallbackId) {
   return profile.studentId || profile.studentID || profile.idNumber || fallbackId;
 }
@@ -210,7 +221,7 @@ async function getStudentRecord(studentUid, profile) {
 }
 
 async function assertSupervisorAssignment(supervisorUid, supervisorProfile, studentUid, studentProfile) {
-  if (!isAccountLive(supervisorProfile) || supervisorProfile.mustChangePassword) {
+  if (!isActivePrivilegedProfile(supervisorProfile, "supervisor")) {
     throw new HttpsError("permission-denied", "This supervisor account is inactive.");
   }
   if (!isAccountLive(studentProfile) || studentProfile.mustChangePassword) {
@@ -229,11 +240,11 @@ async function assertSupervisorAssignment(supervisorUid, supervisorProfile, stud
   const coordinatorUid = studentProfile.coordinatorUid || studentRecord?.coordinatorUid;
   const coordinatorProfile = coordinatorUid ? await getUserProfile(coordinatorUid) : null;
   if (
-    coordinatorProfile?.role !== "coordinator" ||
+    !isActivePrivilegedProfile(coordinatorProfile, "coordinator") ||
     !recordDepartmentId(coordinatorProfile) ||
     !sameDepartment(supervisorProfile, coordinatorProfile)
   ) {
-    throw new HttpsError("permission-denied", "The student and supervisor do not share a valid department assignment.");
+    throw new HttpsError("permission-denied", "The student, supervisor, and coordinator must have active accounts in the same department.");
   }
 
   return { studentRecord, coordinatorUid };
@@ -255,6 +266,12 @@ const periodFields = {
   otIn: ["otIn", "overtimeIn", "overtimeTimeIn"],
   otOut: ["otOut", "overtimeOut", "overtimeTimeOut"],
 };
+const attendanceSessions = {
+  am: { label: "AM", inPeriod: "amIn", outPeriod: "amOut" },
+  pm: { label: "PM", inPeriod: "pmIn", outPeriod: "pmOut" },
+  overtime: { label: "Overtime", inPeriod: "otIn", outPeriod: "otOut" },
+};
+const defaultAttendanceSchedule = { pmStart: "12:00", overtimeStart: "17:00" };
 
 function parseAttendanceTime(value) {
   if (typeof value !== "string") return null;
@@ -357,6 +374,54 @@ function updateAttendancePeriods(previous, period, time, studentName, date) {
   return { periods, totalHours };
 }
 
+function parseScheduleTime(value) {
+  if (typeof value !== "string") return null;
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+function getAttendanceSchedule(schedule) {
+  const value = schedule === undefined ? defaultAttendanceSchedule : schedule;
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new HttpsError("invalid-argument", "The attendance schedule is invalid.");
+  }
+  const pmStart = parseScheduleTime(value.pmStart);
+  const overtimeStart = parseScheduleTime(value.overtimeStart);
+  if (pmStart === null || overtimeStart === null || overtimeStart <= pmStart) {
+    throw new HttpsError("invalid-argument", "Enter valid PM and overtime start times.");
+  }
+  return { pmStart, overtimeStart };
+}
+
+function nextAttendancePeriod(previous, requestedSession, schedule, now, studentName, date) {
+  const sessions = Object.values(attendanceSessions);
+  let sessionIndex = Object.keys(attendanceSessions).indexOf(requestedSession);
+  if (requestedSession === "auto") {
+    const { pmStart, overtimeStart } = getAttendanceSchedule(schedule);
+    const currentMinutes = parseAttendanceTime(getLocalTime(new Date(now)));
+    sessionIndex = currentMinutes >= overtimeStart ? 2 : currentMinutes >= pmStart ? 1 : 0;
+  }
+
+  const session = sessions[sessionIndex];
+  const periods = getAttendancePeriods(previous);
+  if (requestedSession === "auto") {
+    for (const earlier of sessions.slice(0, sessionIndex)) {
+      if (periods[earlier.inPeriod] && !periods[earlier.outPeriod]) {
+        throw new HttpsError(
+          "failed-precondition",
+          `${studentName} still has no ${earlier.label} time-out. Select the ${earlier.label} session manually to record it.`,
+        );
+      }
+    }
+  }
+  if (!periods[session.inPeriod]) return session.inPeriod;
+  if (!periods[session.outPeriod]) return session.outPeriod;
+  throw new HttpsError(
+    "failed-precondition",
+    `${studentName} has already completed the ${session.label} session on ${date}.`,
+  );
+}
+
 function findAttendanceRecord(snapshots, date, studentUid) {
   const records = new Map();
   for (const snapshot of snapshots) {
@@ -387,7 +452,7 @@ exports.issueStudentAttendanceQrToken = onCall(
     if (studentProfile?.role !== "student") {
       throw new HttpsError("permission-denied", "Only students can generate a student attendance QR code.");
     }
-    if (!isAccountLive(studentProfile)) {
+    if (!isAccountLive(studentProfile) || studentProfile.mustChangePassword) {
       throw new HttpsError("permission-denied", "This student account is inactive or archived.");
     }
 
@@ -430,6 +495,17 @@ exports.scanStudentAttendanceQr = onCall(
     if (requestedPeriod !== undefined &&
         (typeof requestedPeriod !== "string" || !Object.hasOwn(attendancePeriods, requestedPeriod))) {
       throw new HttpsError("invalid-argument", "Select a valid attendance period.");
+    }
+    const requestedSession = request.data?.session;
+    if (
+      requestedSession !== undefined &&
+      requestedSession !== "auto" &&
+      !Object.hasOwn(attendanceSessions, requestedSession)
+    ) {
+      throw new HttpsError("invalid-argument", "Select a valid attendance session.");
+    }
+    if (requestedPeriod !== undefined && requestedSession !== undefined) {
+      throw new HttpsError("invalid-argument", "Choose either an attendance period or session.");
     }
 
     const payload = verifyToken(request.data?.token, attendanceQrSecret.value());
@@ -505,11 +581,23 @@ exports.scanStudentAttendanceQr = onCall(
       let action;
       let totalHours;
       let attendance;
-      if (requestedPeriod) {
-        const result = updateAttendancePeriods(previousAttendance, requestedPeriod, time, studentName, date);
+      const period = requestedPeriod || (
+        requestedSession
+          ? nextAttendancePeriod(
+              previousAttendance,
+              requestedSession,
+              request.data?.schedule,
+              now,
+              studentName,
+              date,
+            )
+          : null
+      );
+      if (period) {
+        const result = updateAttendancePeriods(previousAttendance, period, time, studentName, date);
         const { periods } = result;
         totalHours = result.totalHours;
-        action = attendancePeriods[requestedPeriod];
+        action = attendancePeriods[period];
         attendance = {
           ...previousAttendance,
           studentUid,
@@ -615,6 +703,9 @@ exports.recordManualStudentAttendance = onCall(async (request) => {
   const studentId = typeof request.data?.studentId === "string"
     ? request.data.studentId.trim()
     : "";
+  const requestedStudentUid = typeof request.data?.studentUid === "string"
+    ? request.data.studentUid.trim()
+    : "";
 
   const requestedDate = request.data?.date;
   let period = request.data?.period;
@@ -624,8 +715,13 @@ exports.recordManualStudentAttendance = onCall(async (request) => {
   if (period === "overtimeIn") period = "otIn";
   if (period === "overtimeOut") period = "otOut";
 
-  if (!studentId || studentId.length > 128) {
-    throw new HttpsError("invalid-argument", "Enter a valid student ID number.");
+  if (
+    (!studentId && !requestedStudentUid) ||
+    studentId.length > 128 ||
+    requestedStudentUid.length > 128 ||
+    requestedStudentUid.includes("/")
+  ) {
+    throw new HttpsError("invalid-argument", "Select a valid student account or ID number.");
   }
 
   // Validate date format and prevent future attendance entries.
@@ -668,11 +764,13 @@ exports.recordManualStudentAttendance = onCall(async (request) => {
 
   const userCollection = db.collection("users");
 
-  const matchingProfiles = await Promise.all(
-    ["studentId", "studentID", "idNumber"].map((field) =>
-      userCollection.where(field, "==", studentId).limit(2).get()
-    )
-  );
+  const matchingProfiles = studentId
+    ? await Promise.all(
+        ["studentId", "studentID", "idNumber"].map((field) =>
+          userCollection.where(field, "==", studentId).limit(2).get()
+        )
+      )
+    : [];
 
   const matchesByUid = new Map();
 
@@ -684,9 +782,11 @@ exports.recordManualStudentAttendance = onCall(async (request) => {
     });
   });
 
-  const studentSnapshot = studentId.includes("/")
-    ? null
-    : await userCollection.doc(studentId).get();
+  const studentSnapshot = requestedStudentUid
+    ? await userCollection.doc(requestedStudentUid).get()
+    : studentId && !studentId.includes("/")
+      ? await userCollection.doc(studentId).get()
+      : null;
 
   if (studentSnapshot?.exists && studentSnapshot.data().role === "student") {
     matchesByUid.set(studentSnapshot.id, studentSnapshot);
@@ -716,8 +816,10 @@ exports.recordManualStudentAttendance = onCall(async (request) => {
   const attendanceCollection = db.collection("attendance");
 
   const attendanceByUid = attendanceCollection.where("studentUid", "==", studentUid);
-  const attendanceByNumber = attendanceCollection.where("studentId", "==", studentId);
-  const attendanceQueries = [attendanceByUid, attendanceByNumber];
+  const attendanceQueries = [attendanceByUid];
+  if (studentId) {
+    attendanceQueries.push(attendanceCollection.where("studentId", "==", studentId));
+  }
   if (canonicalStudentId !== studentId) {
     attendanceQueries.push(attendanceCollection.where("studentId", "==", canonicalStudentId));
   }

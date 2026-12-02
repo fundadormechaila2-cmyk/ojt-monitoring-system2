@@ -39,7 +39,12 @@ test("coordinator creates a supervisor and sends a password setup link", async (
   }
   const coordinator = (await createUserWithEmailAndPassword(firebase.auth, "coord@example.test", "TestPassword1!")).user;
   await seed(`users/${coordinator.uid}`, {
-    role: { stringValue: "coordinator" }, department: { stringValue: "BSIT" }, departmentId: { stringValue: "BSIT" },
+    role: { stringValue: "coordinator" },
+    status: { stringValue: "ACTIVE" },
+    isActive: { booleanValue: true },
+    isArchived: { booleanValue: false },
+    department: { stringValue: "BSIT" },
+    departmentId: { stringValue: "BSIT" },
   });
   const linked = (await createUserWithEmailAndPassword(secondaryAuth, "student@example.test", "TestPassword1!")).user;
   await signOut(secondaryAuth);

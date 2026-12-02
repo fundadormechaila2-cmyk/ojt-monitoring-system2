@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const Module = require("node:module");
+const { createHmac } = require("node:crypto");
 
 const documents = new Map();
 const secret = "test-secret";
@@ -69,7 +70,15 @@ const mocks = {
     onCall: (options, handler) => handler || options,
     onRequest: (options, handler) => handler,
   },
-  "./accountState": { isAccountLive: () => true, isRecordArchived: () => false },
+  "./accountState": {
+    isAccountLive: (profile) => Boolean(
+      profile &&
+      profile.isActive !== false &&
+      profile.isArchived !== true &&
+      !["INACTIVE", "ARCHIVED"].includes(String(profile.status || "").toUpperCase()),
+    ),
+    isRecordArchived: () => false,
+  },
   "./departments": { recordDepartmentId: () => "dept", sameDepartment: () => true },
   "./accountManagement": { manageAccount() {}, handleManageAccount() {} },
   "./studentRegistration": { createStudentAccount() {}, resendStudentAccountNotification() {} },
@@ -102,12 +111,24 @@ function setManilaTime(hour, minute = 0) {
 
 function setup() {
   documents.clear();
-  documents.set("users/supervisor", { role: "supervisor" });
-  documents.set("users/coordinator", { role: "coordinator" });
+  documents.set("users/supervisor", {
+    role: "supervisor", status: "ACTIVE", isActive: true, isArchived: false,
+  });
+  documents.set("users/coordinator", {
+    role: "coordinator", status: "ACTIVE", isActive: true, isArchived: false,
+  });
   documents.set("users/student", {
     role: "student", studentId: "S-1", name: "Student", supervisorUid: "supervisor", coordinatorUid: "coordinator",
   });
   setManilaTime(8);
+}
+
+function signTestToken(payload) {
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const unsignedToken = `${header}.${body}`;
+  const signature = createHmac("sha256", secret).update(unsignedToken).digest("base64url");
+  return `${unsignedToken}.${signature}`;
 }
 
 async function record(method, period) {
@@ -229,6 +250,135 @@ test("QR replay remains idempotent and legacy scans retain their two-action beha
   }
 });
 
+test("signed QR rejects tampering and expired tokens", async () => {
+  global.Date = FixedDate;
+  try {
+    setup();
+    const { token } = await functions.issueStudentAttendanceQrToken({
+      auth: { uid: "student" },
+    });
+    const [header, body, signature] = token.split(".");
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    payload.student_id = "another-student";
+    const tamperedBody = Buffer.from(JSON.stringify(payload)).toString("base64url");
+    await assert.rejects(
+      functions.scanStudentAttendanceQr({
+        auth: { uid: "supervisor" },
+        data: { token: `${header}.${tamperedBody}.${signature}` },
+      }),
+      /signature is invalid/,
+    );
+
+    const currentTime = Math.floor(now / 1000);
+    const expiredToken = signTestToken({
+      iss: "ojt-monitoring-system",
+      student_id: "student",
+      iat: currentTime - 60,
+      exp: currentTime - 30,
+      nonce: "a".repeat(32),
+    });
+    await assert.rejects(
+      functions.scanStudentAttendanceQr({
+        auth: { uid: "supervisor" },
+        data: { token: expiredToken },
+      }),
+      /expired/,
+    );
+  } finally {
+    global.Date = RealDate;
+  }
+});
+
+test("QR scans resolve sessions on the server and reject invalid schedules", async () => {
+  global.Date = FixedDate;
+  try {
+    setup();
+    setManilaTime(13);
+    const { token } = await functions.issueStudentAttendanceQrToken({
+      auth: { uid: "student" },
+    });
+    const result = await functions.scanStudentAttendanceQr({
+      auth: { uid: "supervisor" },
+      data: {
+        token,
+        session: "auto",
+        schedule: { pmStart: "12:00", overtimeStart: "17:00" },
+      },
+    });
+    assert.equal(result.action, "PM / IN");
+    assert.equal(documents.get("attendance/student_2026-11-14").pmIn, "01:00 PM");
+
+    const invalidScheduleToken = await functions.issueStudentAttendanceQrToken({
+      auth: { uid: "student" },
+    });
+    await assert.rejects(
+      functions.scanStudentAttendanceQr({
+        auth: { uid: "supervisor" },
+        data: {
+          token: invalidScheduleToken.token,
+          session: "auto",
+          schedule: { pmStart: "18:00", overtimeStart: "17:00" },
+        },
+      }),
+      /valid PM and overtime start times/,
+    );
+  } finally {
+    global.Date = RealDate;
+  }
+});
+
+test("attendance callables deny inactive privileged accounts and students changing passwords", async () => {
+  global.Date = FixedDate;
+  try {
+    setup();
+    documents.get("users/supervisor").status = "SUSPENDED";
+    const { token } = await functions.issueStudentAttendanceQrToken({
+      auth: { uid: "student" },
+    });
+    await assert.rejects(
+      functions.scanStudentAttendanceQr({
+        auth: { uid: "supervisor" },
+        data: { token, period: "amIn" },
+      }),
+      /supervisor account is inactive/,
+    );
+    await assert.rejects(
+      functions.recordManualStudentAttendance({
+        auth: { uid: "supervisor" },
+        data: {
+          studentId: "S-1",
+          date: "2026-11-14",
+          time: "08:00",
+          period: "amIn",
+        },
+      }),
+      /supervisor account is inactive/,
+    );
+
+    documents.get("users/supervisor").status = "ACTIVE";
+    documents.get("users/coordinator").status = "SUSPENDED";
+    const coordinatorToken = await functions.issueStudentAttendanceQrToken({
+      auth: { uid: "student" },
+    });
+    await assert.rejects(
+      functions.scanStudentAttendanceQr({
+        auth: { uid: "supervisor" },
+        data: { token: coordinatorToken.token, period: "amIn" },
+      }),
+      /active accounts in the same department/,
+    );
+
+    documents.get("users/coordinator").status = "ACTIVE";
+    documents.get("users/student").mustChangePassword = true;
+    await assert.rejects(
+      functions.issueStudentAttendanceQrToken({ auth: { uid: "student" } }),
+      /student account is inactive/,
+    );
+  } finally {
+    global.Date = RealDate;
+  }
+});
+
 test("both paths reject invalid stored session times and time order", async () => {
   global.Date = FixedDate;
   try {
@@ -301,6 +451,27 @@ test("manual attendance rejects invalid input, future dates, and unauthorized ca
     await assert.rejects(call({ period: "other" }), /valid attendance period/);
     documents.get("users/student").supervisorUid = "someone-else";
     await assert.rejects(call(), /not assigned/);
+  } finally {
+    global.Date = RealDate;
+  }
+});
+
+test("manual attendance accepts an assigned student UID without trusting a client student ID", async () => {
+  global.Date = FixedDate;
+  try {
+    setup();
+    const result = await functions.recordManualStudentAttendance({
+      auth: { uid: "supervisor" },
+      data: {
+        studentUid: "student",
+        date: "2026-11-14",
+        time: "08:00",
+        period: "amIn",
+      },
+    });
+    assert.equal(result.studentId, "S-1");
+    assert.equal(result.studentName, "Student");
+    assert.equal(documents.get("attendance/student_2026-11-14").amIn, "08:00 AM");
   } finally {
     global.Date = RealDate;
   }

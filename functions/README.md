@@ -33,8 +33,9 @@ Admin service-account key stored outside the repository and set
 `GCLOUD_PROJECT=ojt-monitoringsystem2`. The server verifies Firebase ID tokens and checks the caller's active Firestore
 profile before acting. Permanent deletion is restricted to administrators.
 Deleting a student removes that student's Authentication account, profile,
-roster record, attendance, QR scan records, journals, evaluations,
-applications, login activity, and nested documents linked to the student.
+roster record, attendance, QR scan records, journals, legacy application and
+evaluation records (if present), login activity, and nested documents linked
+to the student.
 Related student records are removed only when their UID, roster ID, or unique
 student ID matches the selected student. If cleanup fails after the account is
 locked, retry deletion from the student list to finish the recorded operation.
@@ -144,12 +145,14 @@ Deploy Cloud Functions for account lifecycle operations with the command in
 the root README. See that README for the exact PowerShell commands to start
 the local backend and frontend.
 
-The current React attendance flow generates and validates QR codes in the
-browser and writes attendance through Firestore. These codes are not digitally
-signed, and the current client-side nonce check is not a permanent replay
-protection mechanism. The signed QR functions in this folder are not wired
-into the current React flow; deploying them alone does not enable signed QR
-attendance. Never place a signing secret in the React application.
+The React attendance flow uses the `issueStudentAttendanceQrToken` and
+`scanStudentAttendanceQr` callables. QR tokens are HMAC-signed, expire after
+30 seconds, and include a server-verified nonce; attendance and nonce records
+are written in one transaction so replaying a token cannot record attendance
+again. The server verifies the supervisor's active account and assignment to
+the student. Manual attendance submissions use the
+`recordManualStudentAttendance` callable as well. Never place the signing
+secret in the React application.
 
 Before deploying the signed QR functions, configure the secret once:
 
@@ -157,33 +160,31 @@ Before deploying the signed QR functions, configure the secret once:
 firebase functions:secrets:set ATTENDANCE_QR_SECRET
 ```
 
-Use a strong, randomly generated value of at least 32 bytes. The signed QR
-flow requires Cloud Functions and corresponding client integration.
+Use a strong, randomly generated value of at least 32 bytes. Set it in
+Firebase Secret Manager before deploying the attendance callables.
 
-The signed QR and manual attendance callables accept `amIn`, `amOut`, `pmIn`,
-`pmOut`, `otIn`, and `otOut` as period values. Manual attendance also accepts
-`overtimeIn` and `overtimeOut`. Each period is recorded once per Manila date.
-QR scans use server time; manual attendance uses the selected date and `HH:mm`
-time, rejects future dates, and records the supervisor and server audit time.
-Time-outs require their matching time-in,
-and overtime requires PM Out. The callables retain the legacy `timeIn`,
+The QR callable accepts an `auto`, `am`, `pm`, or `overtime` session and may
+receive the supervisor's configured PM/overtime start times. It resolves the
+next period from the current attendance record and uses server time. It also
+accepts explicit `amIn`, `amOut`, `pmIn`, `pmOut`, `otIn`, and `otOut` periods
+for compatibility. Manual attendance accepts those periods plus
+`overtimeIn` and `overtimeOut`, uses the selected date and `HH:mm` time,
+rejects future dates, and records supervisor/server audit fields. Each period
+is recorded once per Manila date. Time-outs require their matching time-in,
+and overtime requires PM Out. Attendance records retain the legacy `timeIn`,
 `timeOut`, and `hours` fields and include completed overtime in `totalHours`.
-The signed QR callable also retains its legacy no-period Time-In/Time-Out mode
-for records without session fields. The current browser attendance flow is
-separate and is not changed by these callables.
 
 Compare the local Firestore rules against the live rules before deploying them;
 the local rules may be older and could disrupt existing features.
 
-Deploy Cloud Functions when enabling account deletion or the signed QR flow.
+Deploy the attendance callables after setting the signing secret.
 
 ```powershell
-firebase deploy --only functions --project ojt-monitoringsystem2
+firebase deploy --only functions:issueStudentAttendanceQrToken,functions:scanStudentAttendanceQr,functions:recordManualStudentAttendance --project ojt-monitoringsystem2
 ```
 
-The student portal refreshes its current client-generated QR code
-automatically. The supervisor scans it using the camera scanner, which records
-attendance through the client-side attendance service. The supervisor
-dashboard listens to attendance records in real time.
+The student portal refreshes its signed QR token automatically. The supervisor
+camera scanner and manual attendance form call the trusted backend. The
+supervisor dashboard listens to attendance records in real time.
 
 Camera access requires HTTPS (localhost is allowed during local development).

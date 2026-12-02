@@ -12,7 +12,7 @@
  *    while keeping the original course untouched.
  *  - If more than one BSBA coordinator exists, no student is reassigned.
  *    Re-run with --primary=<uid> to move all BSBA students (and their
- *    attendance, applications, evaluations and login activity) to that
+ *    attendance, legacy application/evaluation records and login activity) to that
  *    coordinator. Other coordinator accounts are left for you to deactivate.
  *  - On --apply, previous values of every touched document are saved to a
  *    backup JSON file next to this script.

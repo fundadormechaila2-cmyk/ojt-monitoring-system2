@@ -10,6 +10,7 @@ import {
   getDocs,
   getFirestore,
   query,
+  setDoc,
   terminate,
   where,
 } from "firebase/firestore";
@@ -27,8 +28,11 @@ test("coordinators and students can read only authorized attendance", async (t) 
   });
 
   async function seed(path, values) {
+    const seedValues = path.startsWith("users/") && values.role
+      ? { status: "ACTIVE", isActive: true, isArchived: false, ...values }
+      : values;
     const fields = Object.fromEntries(
-      Object.entries(values).map(([key, value]) => [key, { stringValue: value }]),
+      Object.entries(seedValues).map(([key, value]) => [key, { stringValue: value }]),
     );
     const response = await fetch(
       `http://${emulator}/v1/projects/${projectId}/databases/(default)/documents/${path}`,
@@ -55,6 +59,7 @@ test("coordinators and students can read only authorized attendance", async (t) 
     seed("users/coordinator-b", { role: "coordinator", departmentId: "BSBA" }),
     seed("users/previous", { role: "coordinator", departmentId: "BSBA" }),
     seed("users/no-department", { role: "coordinator" }),
+    seed("users/supervisor-a", { role: "supervisor" }),
     seed("users/legacy-coordinator", { role: "coordinator", department: "Bachelor of Science in Business Administration (BSBA)" }),
     seed("users/legacy-bsit", { role: "coordinator", department: "BSIT" }),
     seed("users/student-a", { role: "student", coordinatorUid: "coordinator-a", departmentId: "BSBA", studentRecordId: "a" }),
@@ -84,6 +89,7 @@ test("coordinators and students can read only authorized attendance", async (t) 
     seed("attendance/legacy-it", { studentUid: "legacy-it-student", date: "2026-01-02" }),
   ]);
   const coordinator = databaseFor("coordinator-a");
+  const supervisor = databaseFor("supervisor-a");
   const previousCoordinator = databaseFor("previous");
   const noDepartment = databaseFor("no-department");
   const legacyCoordinator = databaseFor("legacy-coordinator");
@@ -110,6 +116,14 @@ test("coordinators and students can read only authorized attendance", async (t) 
   await assert.rejects(getDoc(doc(coordinator, "students", "b")), { code: "permission-denied" });
   await assert.rejects(getDocs(query(collection(coordinator, "students"),
     where("coordinatorUid", "==", "coordinator-a"))), { code: "permission-denied" });
+  await assert.rejects(setDoc(doc(supervisor, "attendance", "direct-write"), {
+    studentUid: "student-a",
+    studentId: "student-a",
+    date: "2026-01-02",
+  }), { code: "permission-denied" });
+  await assert.rejects(getDoc(doc(supervisor, "attendanceQrScans", "forged")), {
+    code: "permission-denied",
+  });
   assert.deepEqual(ids(await getDocs(query(collection(legacyCoordinator, "students"),
     where("coordinatorUid", "==", "legacy-coordinator"), where("departmentId", "==", "BSBA")))), ["legacy"]);
   assert.deepEqual(ids(await studentQuery(legacyCoordinator, "legacy-student")), ["legacy"]);

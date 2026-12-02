@@ -10,7 +10,6 @@ import AdminLayout from "../layouts/AdminLayout";
 import AdminPlaceholder from "../pages/admin/AdminPlaceholder";
 import Students from "../pages/admin/Students";
 import OJTCoordinators from "../pages/admin/OJTCoordinators";
-import AdminReportsDashboard from "../pages/admin/AdminReportsDashboard";
 import Users from "../pages/admin/Users";
 import OwnAccountSettings from "../components/OwnAccountSettings";
 import CoordinatorDashboard from "../pages/coordinator/CoordinatorDashboard";
@@ -26,12 +25,6 @@ import SupervisorAttendance from "../pages/supervisor/Attendance";
 import SupervisorStudents from "../pages/supervisor/Trainess";
 import SupervisorScanStudentQR from "../pages/supervisor/ScanStudentQR";
 import SupervisorSettings from "../pages/supervisor/Settings";
-
-const placeholderRoutes = [
-  ["ojtcoordinators", "OJT Coordinators"],
-  ["ojthours", "OJT Hours"],
-  ["evaluation", "Evaluations"],
-];
 
 function AppRoutes() {
   return (
@@ -62,7 +55,6 @@ function AppRoutes() {
         >
           <Route index element={<CoordinatorDashboard />} />
           <Route path="reports-dashboard" element={<AdminPlaceholder title="Reports Dashboard" />} />
-          <Route path="application" element={<AdminPlaceholder title="Applications" />} />
           <Route path="students" element={<CoordinatorStudents />} />
           <Route path="supervisor" element={<CoordinatorSupervisor />} />
           <Route path="journals" element={<StudentJournals />} />
@@ -71,12 +63,8 @@ function AppRoutes() {
           <Route path="ojtreports" element={<AdminPlaceholder title="OJT Reports" />} />
           <Route path="attendancereports" element={<AdminPlaceholder title="Attendance Reports" />} />
           <Route path="ojthours" element={<AdminPlaceholder title="OJT Hours" />} />
-          <Route path="evaluation" element={<AdminPlaceholder title="Evaluation" />} />
           <Route path="settings" element={<OwnAccountSettings />} />
           <Route path="ojtcoordinators" element={<CoordinatorPlaceholder />} />
-          {placeholderRoutes.filter(([path]) => !["ojtcoordinators", "ojthours", "evaluation"].includes(path)).map(([path, title]) => (
-            <Route key={path} path={path} element={<AdminPlaceholder title={title} />} />
-          ))}
         </Route>
 
         <Route

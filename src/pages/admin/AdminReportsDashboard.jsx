@@ -4,10 +4,8 @@ import {
   ArrowRight,
   BarChart3,
   Building2,
-  CheckCircle2,
   ClipboardCheck,
   Clock3,
-  FileText,
   Search,
   UserRoundCog,
   Users,
@@ -24,10 +22,8 @@ import "../../styles/coordinatordashboard.css";
 
 const sources = [
   "students",
-  "applications",
   "attendance",
   "partnerCompanies",
-  "evaluations",
   "users",
 ];
 const statuses = [
@@ -193,19 +189,10 @@ function AdminReportsDashboard() {
       }),
     [search, status, students, year],
   );
-  const pendingApplications = data.applications.filter(
-    (item) => String(item.status || "").toLowerCase() === "pending",
-  );
   const attendanceIssues = data.attendance.filter((item) =>
     ["absent", "late", "incomplete"].includes(
       String(item.status || "").toLowerCase(),
     ),
-  );
-  const completedEvaluations = data.evaluations.filter(
-    (item) => String(item.status || "").toLowerCase() === "completed",
-  );
-  const pendingEvaluations = data.evaluations.filter(
-    (item) => String(item.status || "").toLowerCase() === "pending",
   );
   const coordinators = data.users.filter(
     (item) => String(item.role || "").toLowerCase() === "coordinator",
@@ -226,7 +213,7 @@ function AdminReportsDashboard() {
         <PageHero
           eyebrow="ADMIN WORKSPACE · REPORTS"
           title="Admin Reports Dashboard"
-          subtitle="Review student progress, attendance, OJT hours, and evaluations."
+          subtitle="Review student progress, attendance, and OJT hours."
         />
         <p>Loading admin reports dashboard...</p>
       </main>
@@ -237,7 +224,7 @@ function AdminReportsDashboard() {
       <PageHero
         eyebrow="ADMIN WORKSPACE · REPORTS"
         title="Admin Reports Dashboard"
-        subtitle="Review live student progress, applications, attendance, hours, and evaluations in one place."
+        subtitle="Review live student progress, attendance, and OJT hours in one place."
         action={
           <button
             type="button"
@@ -270,31 +257,11 @@ function AdminReportsDashboard() {
         <button
           type="button"
           className="coordinator-stat"
-          onClick={() => navigate("/admin/application")}
-        >
-          <FileText size={20} />
-          <span>Pending Applications</span>
-          <strong>{pendingApplications.length}</strong>
-          <ArrowRight size={16} />
-        </button>
-        <button
-          type="button"
-          className="coordinator-stat"
           onClick={() => navigate("/admin/attendancereports")}
         >
           <AlertTriangle size={20} />
           <span>Attendance Issues</span>
           <strong>{attendanceIssues.length}</strong>
-          <ArrowRight size={16} />
-        </button>
-        <button
-          type="button"
-          className="coordinator-stat"
-          onClick={() => navigate("/admin/evaluation")}
-        >
-          <CheckCircle2 size={20} />
-          <span>Completed Evaluations</span>
-          <strong>{completedEvaluations.length}</strong>
           <ArrowRight size={16} />
         </button>
         <button
@@ -325,16 +292,6 @@ function AdminReportsDashboard() {
           <ClipboardCheck size={20} />
           <span>Attendance Records</span>
           <strong>{data.attendance.length}</strong>
-          <ArrowRight size={16} />
-        </button>
-        <button
-          type="button"
-          className="coordinator-stat"
-          onClick={() => navigate("/admin/evaluation")}
-        >
-          <Clock3 size={20} />
-          <span>Pending Evaluations</span>
-          <strong>{pendingEvaluations.length}</strong>
           <ArrowRight size={16} />
         </button>
         <button
@@ -390,12 +347,6 @@ function AdminReportsDashboard() {
             <div>
               <button
                 type="button"
-                onClick={() => navigate("/admin/application")}
-              >
-                <FileText size={15} /> Applications
-              </button>
-              <button
-                type="button"
                 onClick={() => navigate("/admin/attendancereports")}
               >
                 <ClipboardCheck size={15} /> Attendance reports
@@ -408,12 +359,6 @@ function AdminReportsDashboard() {
               </button>
               <button type="button" onClick={() => navigate("/admin/ojthours")}>
                 <Clock3 size={15} /> OJT hours
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/admin/evaluation")}
-              >
-                <CheckCircle2 size={15} /> Evaluations
               </button>
               <button
                 type="button"
@@ -515,140 +460,7 @@ function AdminReportsDashboard() {
         </p>
       </section>
 
-      <section className="coordinator-panel admin-reports-table-panel">
-        <div className="coordinator-panel-heading">
-          <div>
-            <h2>Evaluation reports</h2>
-            <p className="admin-reports-muted">
-              Live evaluation records from Firestore.
-            </p>
-          </div>
-          <button type="button" onClick={() => navigate("/admin/evaluation")}>
-            View evaluations <ArrowRight size={15} />
-          </button>
-        </div>
-        {data.evaluations.length === 0 ? (
-          <p className="coordinator-empty">No evaluation records found.</p>
-        ) : (
-          <div className="admin-reports-table-wrap">
-            <table className="admin-reports-table">
-              <thead>
-                <tr>
-                  <th>Student</th>
-                  <th>Company</th>
-                  <th>Evaluator</th>
-                  <th>Date</th>
-                  <th>Rating</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.evaluations
-                  .slice(-5)
-                  .reverse()
-                  .map((evaluation) => (
-                    <tr key={evaluation.id}>
-                      <td>
-                        <strong>
-                          {valueOf(
-                            evaluation,
-                            ["studentName", "student", "name"],
-                            "Unnamed student",
-                          )}
-                        </strong>
-                        <small>
-                          {valueOf(
-                            evaluation,
-                            ["studentId", "studentID"],
-                            "No student ID",
-                          )}
-                        </small>
-                      </td>
-                      <td>
-                        {valueOf(
-                          evaluation,
-                          ["company", "partnerCompany", "companyName"],
-                          "Not assigned",
-                        )}
-                      </td>
-                      <td>
-                        {valueOf(
-                          evaluation,
-                          ["evaluator", "evaluatorName"],
-                          "Not recorded",
-                        )}
-                      </td>
-                      <td>
-                        {dateValue(
-                          valueOf(evaluation, [
-                            "date",
-                            "evaluationDate",
-                            "createdAt",
-                          ]),
-                        ) || "—"}
-                      </td>
-                      <td>
-                        {Number(
-                          valueOf(evaluation, ["rating", "overallRating"], 0),
-                        ) || "Not rated"}
-                      </td>
-                      <td>
-                        <span className="admin-reports-status">
-                          {valueOf(evaluation, ["status"], "Pending")}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
       <section className="coordinator-dashboard-grid">
-        <article className="coordinator-panel">
-          <div className="coordinator-panel-heading">
-            <h2>Recent applications</h2>
-            <button
-              type="button"
-              onClick={() => navigate("/admin/application")}
-            >
-              View all <ArrowRight size={15} />
-            </button>
-          </div>
-          {data.applications.length === 0 ? (
-            <p className="coordinator-empty">No applications found.</p>
-          ) : (
-            <div className="coordinator-list">
-              {data.applications
-                .slice(-5)
-                .reverse()
-                .map((item) => (
-                  <div className="coordinator-list-item" key={item.id}>
-                    <div>
-                      <strong>
-                        {valueOf(
-                          item,
-                          ["studentName", "student", "name"],
-                          "Unnamed student",
-                        )}
-                      </strong>
-                      <span>
-                        {valueOf(
-                          item,
-                          ["company", "partnerCompany", "companyName"],
-                          "Company not assigned",
-                        )}
-                      </span>
-                    </div>
-                    <span className="coordinator-status">
-                      {valueOf(item, ["status"], "Pending")}
-                    </span>
-                  </div>
-                ))}
-            </div>
-          )}
-        </article>
         <article className="coordinator-panel">
           <div className="coordinator-panel-heading">
             <h2>Attendance status</h2>

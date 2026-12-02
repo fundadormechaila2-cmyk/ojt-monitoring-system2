@@ -32,7 +32,11 @@ test("coordinators can list only supervisors in their exact department", async (
         method: "PATCH",
         headers: { Authorization: "Bearer owner", "Content-Type": "application/json" },
         body: JSON.stringify({ fields: {
-          role: { stringValue: role }, department: { stringValue: department },
+          role: { stringValue: role },
+          status: { stringValue: "ACTIVE" },
+          isActive: { booleanValue: true },
+          isArchived: { booleanValue: false },
+          department: { stringValue: department },
         } }),
       },
     );

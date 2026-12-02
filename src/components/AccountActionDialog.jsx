@@ -28,7 +28,7 @@ const actions = {
     title: "Archive record",
     run: archiveAccount,
     button: "Archive",
-    text: "The record is hidden from active lists and the account is blocked. Attendance, hours, evaluations, and reports are preserved, and an administrator can restore it later.",
+    text: "The record is hidden from active lists and the account is blocked. Attendance and other linked records are preserved, and an administrator can restore it later.",
   },
   restore: {
     title: "Restore record",
@@ -40,7 +40,7 @@ const actions = {
     title: "Permanently delete account",
     run: deleteAccountPermanently,
     button: "Delete permanently",
-    text: "This removes the sign-in account and profile and cannot be undone. Attendance, evaluations, and applications are kept as academic history.",
+    text: "This permanently removes the sign-in account, profile, and linked records.",
   },
 };
 
@@ -71,7 +71,7 @@ function AccountActionDialog({ action, target, onClose, onDone }) {
   const needsTyping = action === "delete";
   const description =
     isStudentDelete
-      ? "Are you sure you want to permanently delete this student account? This permanently removes the Firebase sign-in account, student profile, roster record, QR scan data, attendance and OJT logs, journals, evaluations, applications, and other linked student records."
+      ? "Are you sure you want to permanently delete this student account? This permanently removes the Firebase sign-in account, student profile, roster record, QR scan data, attendance and OJT logs, journals, and other linked student records."
       : action === "delete" && (preview?.target?.role || target.role) === "coordinator"
       ? "This permanently removes the coordinator's Firebase sign-in account and profile. Assigned students will remain in the system with their academic records and will be unassigned from this coordinator."
       : config.text;

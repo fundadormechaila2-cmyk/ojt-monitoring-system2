@@ -43,9 +43,8 @@ npm run dev
 ```
 
 The backend listens only on `http://127.0.0.1:5055`. Permanent deletion
-requires an authenticated, active administrator. The Authentication account
-and user profile are removed; the student roster, attendance, OJT hours,
-evaluations, and applications remain in Firestore.
+requires an authenticated, active administrator. Permanent deletion removes the Authentication account, user profile, student
+roster, and records linked to the student.
 
 To use the deployed Cloud Function instead, deploy it to the configured
 project. This deployment also includes `completePasswordChange`, which is
@@ -64,14 +63,16 @@ then rerun the deploy command above.
 
 The coordinator dashboard, student list, and attendance page query records
 assigned to the signed-in coordinator. Attendance is read-only for
-coordinators; supervisors record attendance. Coordinator applications, partner
-companies, and reports are not yet available. Coordinators and supervisors use
+coordinators; supervisors record attendance. Partner companies and reports
+are not yet available. Coordinators and supervisors use
 the Admin Settings interface to manage their own profile and password.
 Supervisor notification preferences are unavailable and are not saved.
 
-The current student attendance QR codes are generated and validated in the
-browser and are not digitally signed. See [the Functions documentation](./functions/README.md)
-before enabling the separate server-side signed QR flow.
+Student attendance QR codes are issued and validated by server-side Cloud
+Functions. They are signed, expire after 30 seconds, and use server-side replay
+protection. Supervisor QR scans and manual attendance submissions are also
+validated by Cloud Functions. Configure the signing secret and deploy the
+attendance functions as described in [the Functions documentation](./functions/README.md).
 
 The repository's Firestore rules may differ from the live deployment. Compare
 them with the active rules before deploying; replacing the live rules with an
@@ -107,6 +108,13 @@ Run the attendance access checks with:
 
 ```powershell
 firebase emulators:exec --project demo-settings --only firestore "node --test tests\attendance-rules.test.js"
+```
+
+Run the Firestore account lifecycle, coordinator department-scope, and journal
+authorization checks with:
+
+```powershell
+firebase emulators:exec --config firebase.account-setup-emulator.json --project demo-settings --only firestore "node --test tests\firestore-security-rules.test.js"
 ```
 
 The login flow requires Terms acceptance once per version and stores an

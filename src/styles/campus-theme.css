@@ -148,7 +148,6 @@
 }
 
 .content :is(
-  .application-table-wrap,
   .attendance-management-table-wrap,
   .attendance-record-table-wrap,
   .admin-reports-table-wrap,

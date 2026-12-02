@@ -35,6 +35,9 @@ test("settings updates are restricted to each authorized user's profile fields",
         body: JSON.stringify({
           fields: {
             role: { stringValue: role },
+            status: { stringValue: "ACTIVE" },
+            isActive: { booleanValue: true },
+            isArchived: { booleanValue: false },
             mustChangePassword: { booleanValue: mustChangePassword },
             firstName: { stringValue: "First" },
             lastName: { stringValue: "Last" },

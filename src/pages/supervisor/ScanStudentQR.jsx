@@ -13,8 +13,11 @@ import {
 } from "lucide-react";
 import { db } from "../../services/firebase";
 import { useAuth } from "../../context/useAuth";
-import { scanStudentAttendanceQr } from "../../services/attendanceQrService";
-import { saveManualAttendance, SESSIONS, DEFAULT_SCHEDULE } from "../../services/manualAttendanceService";
+import {
+  recordManualStudentAttendance,
+  scanStudentAttendanceQr,
+} from "../../services/attendanceQrService";
+import { SESSIONS, DEFAULT_SCHEDULE } from "../../services/manualAttendanceService";
 import { PageHeader } from "./SupervisorComponents";
 import { DataCard } from "../../components/WorkspaceUI";
 import "../../styles/tailwind.css";
@@ -149,9 +152,6 @@ function ScanStudentQR() {
 
     try {
       const result = await scanStudentAttendanceQr(token, {
-        supervisorUid: user?.uid,
-        supervisorName: user?.name || user?.displayName || "",
-        students,
         session: scanSession,
         schedule,
       });
@@ -170,7 +170,7 @@ function ScanStudentQR() {
     } finally {
       setProcessing(false);
     }
-  }, [user, students, scanSession, schedule]);
+  }, [scanSession, schedule]);
 
   const handleScannerError = useCallback((message) => {
     setFeedback({ type: "error", text: message });
@@ -204,11 +204,13 @@ function ScanStudentQR() {
 
     setSavingManual(true);
     try {
-      const result = await saveManualAttendance({
-        supervisorUid: user.uid,
-        supervisorName: user.name || user.displayName || "",
-        student: targetStudent,
-        studentId: inputId,
+      const result = await recordManualStudentAttendance({
+        studentUid:
+          targetStudent.studentUid ||
+          targetStudent.userUid ||
+          targetStudent.accountUid ||
+          targetStudent.uid ||
+          targetStudent.id,
         date: manualDate,
         time: manualTime,
         period,
@@ -243,7 +245,7 @@ function ScanStudentQR() {
             <span className="supervisor-student-qr-icon"><ScanLine size={20} /></span>
             <div>
               <h2>Student Attendance Scanner</h2>
-              <p>Student codes refresh automatically and are not digitally signed.</p>
+              <p>Student codes are digitally signed, expire after 30 seconds, and refresh automatically.</p>
             </div>
           </div>
 

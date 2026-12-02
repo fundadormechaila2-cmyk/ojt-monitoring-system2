@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, BriefcaseBusiness, CheckCircle2, CircleDashed, Clock3, TrendingUp } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock3, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 import { PageHero } from "../../components/WorkspaceUI";
 import { formatHoursMinutes } from "../../services/manualAttendanceService";
@@ -10,13 +10,6 @@ const tasks = [
   { label: "Client onboarding tasks", status: "Completed", value: 12 },
   { label: "Documentation and testing", status: "In progress", value: 8 },
   { label: "Presentation prep", status: "Scheduled", value: 5 },
-];
-
-const evaluationSummary = [
-  { label: "Work Performance", score: 92 },
-  { label: "Professionalism", score: 90 },
-  { label: "Communication", score: 88 },
-  { label: "Initiative", score: 94 },
 ];
 
 function StudentsProgress() {
@@ -247,71 +240,9 @@ function StudentsProgress() {
           </ul>
         </div>
 
-        <div className="student-card student-panel">
-          <div className="student-panel-header">
-            <div>
-              <p className="student-panel-subtitle">Feedback</p>
-              <h2 className="student-panel-title">Faculty Evaluation Summary</h2>
-            </div>
-            <BriefcaseBusiness size={18} color="#2868c7" />
-          </div>
-
-          <div className="student-metric-list">
-            {evaluationSummary.map((item) => (
-              <div className="student-metric-item" key={item.label}>
-                <div className="progress-label">
-                  <span>{item.label}</span>
-                  <strong>{item.score}%</strong>
-                </div>
-                <div className="progress-bar">
-                  <div className="progress-fill" style={{ width: `${item.score}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
       </section>
 
       <section className="student-grid-two" style={{ marginTop: "18px" }}>
-        <div className="student-card student-panel">
-          <div className="student-panel-header">
-            <div>
-              <p className="student-panel-subtitle">Supervisor</p>
-              <h2 className="student-panel-title">Company Evaluation Summary</h2>
-            </div>
-            <CircleDashed size={18} color="#2868c7" />
-          </div>
-
-          <div className="student-warning-box">
-            <span>Performance rating: 4.7 / 5.0</span>
-            <ArrowRight size={16} />
-          </div>
-
-          <ul className="student-task-list" style={{ marginTop: "12px" }}>
-            <li>
-              <div>
-                <strong>Reliability</strong>
-                <span>Very good</span>
-              </div>
-              <span className="status-badge approved">92%</span>
-            </li>
-            <li>
-              <div>
-                <strong>Quality of work</strong>
-                <span>Strong and consistent</span>
-              </div>
-              <span className="status-badge approved">95%</span>
-            </li>
-            <li>
-              <div>
-                <strong>Team collaboration</strong>
-                <span>Excellent cooperation</span>
-              </div>
-              <span className="status-badge approved">90%</span>
-            </li>
-          </ul>
-        </div>
-
         <div className="student-card student-panel">
           <div className="student-panel-header">
             <div>

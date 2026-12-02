@@ -11,9 +11,29 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid));
     }
 
+    function profileExists() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function accountLifecycleAllows(user, role) {
+      return role in ["admin", "coordinator", "supervisor", "staff"]
+        ? user.get("status", "") == "ACTIVE" &&
+          user.get("isActive", true) != false &&
+          user.get("isArchived", false) != true
+        : user.get("isActive", true) != false &&
+          user.get("isArchived", false) != true &&
+          user.get("status", "") != "INACTIVE" &&
+          user.get("status", "") != "ARCHIVED";
+    }
+
     function hasRole(role) {
-      return signedIn() && profile().data.role == role &&
-        profile().data.get("mustChangePassword", false) != true;
+      let user = signedIn() ? profile().data : {};
+      return signedIn() && profileExists() &&
+        role in ["admin", "coordinator", "supervisor", "staff", "student"] &&
+        user.get("role", "") == role &&
+        accountLifecycleAllows(user, role) &&
+        user.get("mustChangePassword", false) != true;
     }
 
     function isAdmin() {
@@ -44,6 +64,44 @@ service cloud.firestore {
     function coordinatorDepartment() {
       let id = departmentCode(profile().data.get("departmentId", ""));
       return id != "" ? id : departmentCode(profile().data.get("department", ""));
+    }
+
+    function studentAssignedToCoordinator(studentUid) {
+      let uid = studentUid is string && studentUid != "" ? studentUid : "__invalid__";
+      let studentProfilePath = /databases/$(database)/documents/users/$(uid);
+      let student = get(studentProfilePath).data;
+      let recordId = student.get("studentRecordId", "");
+      let safeRecordId = recordId is string && recordId != "" ? recordId : "__invalid__";
+      let rosterPath = /databases/$(database)/documents/students/$(safeRecordId);
+      let roster = get(rosterPath).data;
+      let department = coordinatorDepartment();
+      return isCoordinator() &&
+        department != "" &&
+        studentUid is string &&
+        studentUid != "" &&
+        exists(studentProfilePath) &&
+        student.get("role", "") == "student" &&
+        student.get("coordinatorUid", "") == request.auth.uid &&
+        departmentCode(student.get("departmentId", "")) == department &&
+        recordId is string &&
+        recordId != "" &&
+        exists(rosterPath) &&
+        roster.get("studentUid", "") == studentUid &&
+        roster.get("coordinatorUid", "") == request.auth.uid &&
+        departmentCode(roster.get("departmentId", "")) == department;
+    }
+
+    function validJournalContent(data) {
+      let date = data.get("date", "");
+      let taskPerformed = data.get("taskPerformed", "");
+      let skillsLearned = data.get("skillsLearned", "");
+      let problemsEncountered = data.get("problemsEncountered", "");
+      let reflection = data.get("reflection", "");
+      return date is string &&
+        taskPerformed is string &&
+        skillsLearned is string &&
+        problemsEncountered is string &&
+        reflection is string;
     }
 
     function validCoordinatorSupervisorAssignment() {
@@ -171,7 +229,7 @@ service cloud.firestore {
     }
 
     match /coordinatorsAccount/{uid} {
-      allow read: if isAdmin() || ownsAccount(uid);
+      allow read: if isAdmin() || (ownsAccount(uid) && isCoordinator());
 
       allow create, delete: if isAdmin();
 
@@ -184,7 +242,7 @@ service cloud.firestore {
     }
 
     match /supervisorsAccount/{uid} {
-      allow read: if isAdmin() || ownsAccount(uid) || isCoordinator();
+      allow read: if isAdmin() || (ownsAccount(uid) && hasRole("supervisor")) || isCoordinator();
 
       allow create: if isAdmin() || (
         isCoordinator() &&
@@ -211,11 +269,13 @@ service cloud.firestore {
         request.resource.data == getAfter(/databases/$(database)/documents/users/$(uid)).data &&
         getAfter(/databases/$(database)/documents/users/$(uid)).data.createdBy == request.auth.uid;
       allow update: if supervisorSetupStatusUpdate();
-      allow read: if isAdmin() || (isCoordinator() && resource.data.get("createdBy", "") == request.auth.uid) || ownsAccount(uid);
+      allow read: if isAdmin() ||
+        (isCoordinator() && resource.data.get("createdBy", "") == request.auth.uid) ||
+        (ownsAccount(uid) && hasRole("supervisor"));
     }
 
     match /studentsAccount/{uid} {
-      allow read: if isAdmin() || ownsAccount(uid) ||
+      allow read: if isAdmin() || (ownsAccount(uid) && hasRole("student")) ||
         (isCoordinator() && resource.data.get("coordinatorUid", "") == request.auth.uid) ||
         (isCoordinator() &&
           exists(/databases/$(database)/documents/users/$(uid)) &&
@@ -294,17 +354,41 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin() || isStaff();
     }
 
-    match /applications/{applicationId} {
-      allow read: if isAdmin() || isCoordinator() || isStaff();
-      allow create: if isAdmin() || isStaff();
-      allow update: if isAdmin() || isCoordinator() || isStaff();
-      allow delete: if isAdmin();
-    }
+    match /journals/{journalId} {
+      allow read: if isAdmin() ||
+        (hasRole("student") && resource.data.get("studentUid", "") == request.auth.uid) ||
+        (isCoordinator() && studentAssignedToCoordinator(resource.data.get("studentUid", "")));
 
-    match /evaluations/{evaluationId} {
-      allow read: if isAdmin() || isCoordinator() || isStaff();
-      allow create, update: if isAdmin() || isCoordinator() || isStaff();
-      allow delete: if isAdmin();
+      allow create: if isAdmin() || (
+        hasRole("student") &&
+        request.resource.data.get("studentUid", "") == request.auth.uid &&
+        request.resource.data.keys().hasOnly([
+          "studentUid", "date", "taskPerformed", "skillsLearned",
+          "problemsEncountered", "reflection", "createdAt", "updatedAt"
+        ]) &&
+        request.resource.data.keys().hasAll([
+          "studentUid", "date", "taskPerformed", "skillsLearned",
+          "problemsEncountered", "reflection", "createdAt", "updatedAt"
+        ]) &&
+        validJournalContent(request.resource.data) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time
+      );
+
+      allow update: if isAdmin() || (
+        hasRole("student") &&
+        resource.data.get("studentUid", "") == request.auth.uid &&
+        request.resource.data.get("studentUid", "") == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "date", "taskPerformed", "skillsLearned", "problemsEncountered",
+          "reflection", "updatedAt"
+        ]) &&
+        validJournalContent(request.resource.data) &&
+        request.resource.data.updatedAt == request.time
+      );
+
+      allow delete: if isAdmin() ||
+        (hasRole("student") && resource.data.get("studentUid", "") == request.auth.uid);
     }
 
     match /partnerCompanies/{companyId} {

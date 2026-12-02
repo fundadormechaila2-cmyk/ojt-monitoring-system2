@@ -250,15 +250,13 @@ async function relatedSummary(db, target) {
 
   if (role === "student") {
     if (uid) {
-      const [attendance, evaluations, applications, journals, qrScans, loginActivity] = await Promise.all([
+      const [attendance, journals, qrScans, loginActivity] = await Promise.all([
         count(db.collection("attendance").where("studentUid", "==", uid)),
-        count(db.collection("evaluations").where("studentUid", "==", uid)),
-        count(db.collection("applications").where("studentUid", "==", uid)),
         count(db.collection("journals").where("studentUid", "==", uid)),
         count(db.collection("attendanceQrScans").where("studentUid", "==", uid)),
         count(db.collection("studentLoginActivity").where("userId", "==", uid)),
       ]);
-      Object.assign(counts, { attendance, evaluations, applications, journals, qrScans, loginActivity });
+      Object.assign(counts, { attendance, journals, qrScans, loginActivity });
     }
     counts.studentRecords = target.rosterRefs.length;
   } else if (role === "supervisor") {
@@ -269,8 +267,7 @@ async function relatedSummary(db, target) {
     counts.createdSupervisors = await count(db.collection("users").where("createdBy", "==", uid));
   }
 
-  const preserved = (counts.attendance || 0) + (counts.evaluations || 0) + (counts.applications || 0);
-  return { role, counts, blockers, hasAcademicRecords: preserved > 0 };
+  return { role, counts, blockers };
 }
 
 async function unassignSupervisorStudents(db, supervisorUid) {
