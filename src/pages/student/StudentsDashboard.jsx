@@ -23,6 +23,11 @@ function validHours(record) {
   return summarizeAttendance(getRecordPeriods(record)).totalHours;
 }
 
+function latestTimeOut(record) {
+  const periods = getRecordPeriods(record);
+  return periods.overtimeOut || periods.pmOut || periods.amOut || "—";
+}
+
 function formatDate(value) {
   if (!value) return "—";
   const date = new Date(`${value}T00:00:00`);
@@ -313,7 +318,7 @@ function StudentsDashboard() {
                 <tr key={record.id}>
                   <td>{formatDate(record.date)}</td>
                   <td>{getRecordPeriods(record).amIn || "—"}</td>
-                  <td>{getRecordPeriods(record).overtimeOut || getRecordPeriods(record).pmOut || "—"}</td>
+                  <td>{latestTimeOut(record)}</td>
                   <td>
                     <StatusBadge value={summarizeAttendance(getRecordPeriods(record)).status} />
                   </td>

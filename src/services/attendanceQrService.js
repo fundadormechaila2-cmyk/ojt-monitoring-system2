@@ -98,7 +98,7 @@ export async function issueStudentAttendanceQrToken(currentUser) {
     nonce: Math.random().toString(36).substring(2) + Date.now().toString(36),
   };
 
-  const token = encodeBase64(JSON.stringify(payload));
+  const token = JSON.stringify(payload);
 
   return {
     token,
@@ -108,19 +108,22 @@ export async function issueStudentAttendanceQrToken(currentUser) {
 }
 
 export async function scanStudentAttendanceQr(rawToken, options = {}) {
-  const token = String(rawToken || "").trim();
+  const token = String(rawToken || "")
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/^OJTTOKEN:/i, "");
   let payload;
   try {
+    payload = JSON.parse(token);
+  } catch {
     try {
       payload = JSON.parse(decodeBase64(token));
     } catch {
-      payload = JSON.parse(atob(token));
-    }
-  } catch {
-    try {
-      payload = JSON.parse(token);
-    } catch {
-      throw new Error("The scanned QR code is invalid.");
+      try {
+        payload = JSON.parse(atob(token));
+      } catch {
+        throw new Error("The scanned QR code is invalid.");
+      }
     }
   }
 

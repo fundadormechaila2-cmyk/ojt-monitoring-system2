@@ -132,9 +132,9 @@ export function getRecordPeriods(record = {}) {
   const legacyOut = hasSessionFields ? "" : record.timeOut || "";
   return {
     amIn: record.amIn || record.morningTimeIn || legacyIn,
-    amOut: record.amOut || record.morningTimeOut || "",
+    amOut: record.amOut || record.morningTimeOut || legacyOut,
     pmIn: record.pmIn || record.afternoonTimeIn || "",
-    pmOut: record.pmOut || record.afternoonTimeOut || legacyOut,
+    pmOut: record.pmOut || record.afternoonTimeOut || "",
     overtimeIn: record.overtimeIn || record.overtimeTimeIn || record.otIn || "",
     overtimeOut:
       record.overtimeOut || record.overtimeTimeOut || record.otOut || "",
