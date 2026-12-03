@@ -46,7 +46,7 @@ test("coordinator creates a supervisor and sends a password setup link", async (
     department: { stringValue: "BSIT" },
     departmentId: { stringValue: "BSIT" },
   });
-  const linked = (await createUserWithEmailAndPassword(secondaryAuth, "student@example.test", "TestPassword1!")).user;
+  const linked = (await createUserWithEmailAndPassword(secondaryAuth, "linked-student@example.test", "TestPassword1!")).user;
   await signOut(secondaryAuth);
   await seed("students/supervised", {
     coordinatorUid: { stringValue: coordinator.uid }, departmentId: { stringValue: "BSIT" },

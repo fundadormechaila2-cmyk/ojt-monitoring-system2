@@ -287,6 +287,9 @@
 
 .terms-modal {
     max-width: 560px;
+    max-height: calc(100vh - 48px);
+    display: flex;
+    flex-direction: column;
 }
 
 .terms-modal h2 {
@@ -296,9 +299,42 @@
 .terms-content {
     max-height: min(45vh, 360px);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     color: #334155;
     font-size: 13px;
     line-height: 1.6;
+}
+
+.terms-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.terms-modal-actions .link-button,
+.terms-agree-button {
+    min-height: 44px;
+}
+
+.terms-modal-actions .link-button {
+    margin: 0;
+}
+
+.terms-agree-button {
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--lc-blue);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.terms-agree-button:hover {
+    background: var(--lc-blue-dark);
 }
 
 .terms-content h3 {

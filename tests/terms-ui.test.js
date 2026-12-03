@@ -57,8 +57,10 @@ test("login shows an unchecked agreement and an enabled Continue button", () => 
   assert.doesNotMatch(markup, /I Agree and Continue|>I Agree</);
 });
 
-test("Terms dialog displays all supplied sections without an agreement action", () => {
-  const markup = renderToStaticMarkup(React.createElement(TermsModal, { onClose() {} }));
+test("Terms dialog displays all supplied sections with an agreement action", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(TermsModal, { onClose() {}, onAgree() {} }),
+  );
   assert.match(markup, /Last Updated: November 18, 2026/);
   for (const section of [
     "Acceptance of Terms", "User Accounts and Security", "Role-Based Access",
@@ -72,7 +74,7 @@ test("Terms dialog displays all supplied sections without an agreement action", 
   }
   assert.ok(!markup.includes("Attendance Accuracy and Honesty"));
   assert.match(markup, /<button class="link-button" type="button">Close<\/button>/);
-  assert.doesNotMatch(markup, /I Agree and Continue|>I Agree</);
+  assert.match(markup, />I Agree</);
 });
 
 test("all four role routes block missing or unchecked acceptance", () => {

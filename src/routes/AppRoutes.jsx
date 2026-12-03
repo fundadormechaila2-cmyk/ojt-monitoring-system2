@@ -7,10 +7,9 @@ import StudentAttendance from "../pages/student/Attendance";
 import StudentJournal from "../pages/student/MyJournal";
 import RoleRoute from "../services/RoleRoute";
 import AdminLayout from "../layouts/AdminLayout";
-import AdminPlaceholder from "../pages/admin/AdminPlaceholder";
+import AdminReportsDashboard from "../pages/admin/AdminReportsDashboard";
 import Students from "../pages/admin/Students";
 import OJTCoordinators from "../pages/admin/OJTCoordinators";
-import Users from "../pages/admin/Users";
 import OwnAccountSettings from "../components/OwnAccountSettings";
 import CoordinatorDashboard from "../pages/coordinator/CoordinatorDashboard";
 import CoordinatorAttendance from "../pages/coordinator/Attendance";
@@ -40,6 +39,7 @@ function AppRoutes() {
           }
         >
             <Route index element={<Dashboard />} />
+            <Route path="reports-dashboard" element={<AdminReportsDashboard />} />
             <Route path="students" element={<Students />} />
             <Route path="ojtcoordinators" element={<OJTCoordinators />} />
             <Route path="settings" element={<OwnAccountSettings />} />
@@ -54,15 +54,10 @@ function AppRoutes() {
           }
         >
           <Route index element={<CoordinatorDashboard />} />
-          <Route path="reports-dashboard" element={<AdminPlaceholder title="Reports Dashboard" />} />
           <Route path="students" element={<CoordinatorStudents />} />
           <Route path="supervisor" element={<CoordinatorSupervisor />} />
           <Route path="journals" element={<StudentJournals />} />
-          <Route path="partnercompanies" element={<AdminPlaceholder title="Partner Companies" />} />
           <Route path="attendance" element={<CoordinatorAttendance />} />
-          <Route path="ojtreports" element={<AdminPlaceholder title="OJT Reports" />} />
-          <Route path="attendancereports" element={<AdminPlaceholder title="Attendance Reports" />} />
-          <Route path="ojthours" element={<AdminPlaceholder title="OJT Hours" />} />
           <Route path="settings" element={<OwnAccountSettings />} />
           <Route path="ojtcoordinators" element={<CoordinatorPlaceholder />} />
         </Route>
@@ -79,7 +74,7 @@ function AppRoutes() {
           <Route path="profile" element={<StudentProfile />} />
           <Route path="attendance" element={<StudentAttendance />} />
           <Route path="ojtreports" element={<StudentJournal />} />
-          <Route path="settings" element={<AdminPlaceholder title="Settings" />} />
+          <Route path="settings" element={<OwnAccountSettings />} />
         </Route>
 
         <Route

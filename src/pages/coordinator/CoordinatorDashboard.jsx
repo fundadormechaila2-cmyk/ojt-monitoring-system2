@@ -68,7 +68,7 @@ function CoordinatorDashboard() {
             <button type="button" onClick={() => navigate("/coordinator/journals")}><BookOpen size={16} /> View student journals</button>
           </div>
         </DataCard>
-        <p className="coordinator-dashboard-note">Attendance is recorded by supervisors. Partner companies and reports are not yet available.</p>
+        <p className="coordinator-dashboard-note">Attendance is recorded by supervisors.</p>
       </main>
     </CoordinatorState>
   );

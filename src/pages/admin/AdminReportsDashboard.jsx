@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   ArrowRight,
   BarChart3,
-  Building2,
   ClipboardCheck,
   Clock3,
   Search,
@@ -23,7 +22,6 @@ import "../../styles/coordinatordashboard.css";
 const sources = [
   "students",
   "attendance",
-  "partnerCompanies",
   "users",
 ];
 const statuses = [
@@ -267,16 +265,6 @@ function AdminReportsDashboard() {
         <button
           type="button"
           className="coordinator-stat"
-          onClick={() => navigate("/admin/partnercompanies")}
-        >
-          <Building2 size={20} />
-          <span>OJT Supervisors</span>
-          <strong>{data.partnerCompanies.length}</strong>
-          <ArrowRight size={16} />
-        </button>
-        <button
-          type="button"
-          className="coordinator-stat"
           onClick={() => navigate("/admin/ojthours")}
         >
           <Clock3 size={20} />
@@ -359,12 +347,6 @@ function AdminReportsDashboard() {
               </button>
               <button type="button" onClick={() => navigate("/admin/ojthours")}>
                 <Clock3 size={15} /> OJT hours
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/admin/partnercompanies")}
-              >
-                <Building2 size={15} /> Companies
               </button>
             </div>
           </div>

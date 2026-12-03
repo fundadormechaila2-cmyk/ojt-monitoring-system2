@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ShieldCheck } from "lucide-react";
 
-export default function TermsModal({ onClose }) {
+export default function TermsModal({ onClose, onAgree }) {
   const contentRef = useRef(null);
   useEffect(() => {
     contentRef.current?.focus();
@@ -59,7 +59,14 @@ export default function TermsModal({ onClose }) {
           <p>By checking the agreement checkbox, you confirm that you have read, understood, and agreed to follow the rules and responsibilities stated above.</p>
           <p>Thank you for using the LCC I OJT Monitoring System.</p>
         </div>
-        <button className="link-button" type="button" onClick={onClose}>Close</button>
+        <div className="terms-modal-actions">
+          <button className="link-button" type="button" onClick={onClose}>Close</button>
+          {onAgree && (
+            <button className="terms-agree-button" type="button" onClick={onAgree}>
+              I Agree
+            </button>
+          )}
+        </div>
       </section>
     </div>
   );

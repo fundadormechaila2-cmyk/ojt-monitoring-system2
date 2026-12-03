@@ -540,7 +540,16 @@ function Login() {
           onCancel={handleCancelReset}
         />
       )}
-      {termsOpen && <TermsModal onClose={() => setTermsOpen(false)} />}
+      {termsOpen && (
+        <TermsModal
+          onClose={() => setTermsOpen(false)}
+          onAgree={() => {
+            setTermsChecked(true);
+            setTermsError("");
+            setTermsOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }
