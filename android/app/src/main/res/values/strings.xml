@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LCC OJT</string>
+    <string name="title_activity_main">LCC OJT</string>
+    <string name="package_name">com.ojtmonitoring.system</string>
+    <string name="custom_url_scheme">com.ojtmonitoring.system</string>
+</resources>

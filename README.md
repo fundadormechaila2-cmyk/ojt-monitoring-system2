@@ -2,6 +2,27 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Android app
+
+The web app can be packaged for Android with Capacitor. Install Android Studio
+with the Android SDK. The native `android` project is included in this
+repository; from the repository root run:
+
+```powershell
+npm install
+npm run build
+npm run android:sync
+npm run android:open
+```
+
+In Android Studio, use **Build > Build Bundle(s) / APK(s) > Build APK(s)** for a
+test APK. Alternatively, run
+`.\android\gradlew.bat -p android assembleDebug`; the APK is written to
+`android\app\build\outputs\apk\debug\app-debug.apk`. Generate a signed APK or
+Android App Bundle for distribution. Re-run `npm run build` and
+`npm run android:sync` after web app changes. Camera-based QR scanning requests
+camera permission; test it on a physical Android device.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)

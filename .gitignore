@@ -11,6 +11,12 @@ node_modules
 dist
 dist-ssr
 *.local
+android/.gradle/
+android/local.properties
+android/**/build/
+android/**/.cxx/
+android/**/captures/
+android/app/src/main/assets/public/
 
 # Firebase cache
 .firebase/
