@@ -119,7 +119,7 @@ function Attendance() {
       issuingToken = true;
       setQrError("");
       try {
-        const result = await issueStudentAttendanceQrToken();
+        const result = await issueStudentAttendanceQrToken(user);
         if (active) {
           setQr({
             uid: studentUid,
@@ -257,7 +257,7 @@ function Attendance() {
             </div>
           </div>
           <p className="student-attendance-qr-note">
-            This signed code refreshes automatically and expires after 30 seconds.
+            This one-use code refreshes automatically every 25 seconds.
           </p>
         </DataCard>
 

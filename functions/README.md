@@ -145,14 +145,22 @@ Deploy Cloud Functions for account lifecycle operations with the command in
 the root README. See that README for the exact PowerShell commands to start
 the local backend and frontend.
 
-The React attendance flow uses the `issueStudentAttendanceQrToken` and
-`scanStudentAttendanceQr` callables. QR tokens are HMAC-signed, expire after
-30 seconds, and include a server-verified nonce; attendance and nonce records
-are written in one transaction so replaying a token cannot record attendance
-again. The server verifies the supervisor's active account and assignment to
-the student. Manual attendance submissions use the
-`recordManualStudentAttendance` callable as well. Never place the signing
-secret in the React application.
+The current React QR flow does not use Cloud Functions. Students create random
+one-use token documents in `attendanceQrTokens`; Firestore rules restrict token
+creation to the student's own active account, and restrict reading/claiming a
+token and writing attendance to the supervisor assigned in the student's roster.
+The token claim and attendance write are atomic, preventing normal QR replay.
+The scanner enforces the 30-second display lifetime in client code. Because
+there is no trusted backend, this expiry and the attendance time shown by the
+client are not tamper-proof; this is a lower-security, no-Functions option, not
+equivalent to a server-signed QR. The student portal refreshes codes every
+25 seconds and removes older tokens when it next issues one.
+
+Manual attendance still uses the `recordManualStudentAttendance` callable.
+For server-enforced QR expiry, trusted attendance timestamps, and manual
+attendance without exposing client-side controls, deploy the callable backend.
+That requires a Cloud Functions billing-enabled project and a configured
+signing secret. Never place the signing secret in the React application.
 
 Before deploying the signed QR functions, configure the secret once:
 
@@ -177,14 +185,15 @@ and overtime requires PM Out. Attendance records retain the legacy `timeIn`,
 Compare the local Firestore rules against the live rules before deploying them;
 the local rules may be older and could disrupt existing features.
 
-Deploy the attendance callables after setting the signing secret.
+Deploy the optional attendance callables after setting the signing secret.
 
 ```powershell
 firebase deploy --only functions:issueStudentAttendanceQrToken,functions:scanStudentAttendanceQr,functions:recordManualStudentAttendance --project ojt-monitoringsystem2
 ```
 
-The student portal refreshes its signed QR token automatically. The supervisor
-camera scanner and manual attendance form call the trusted backend. The
-supervisor dashboard listens to attendance records in real time.
+The QR callables are an optional higher-security backend; the currently
+deployed frontend QR flow uses Firestore directly. The manual attendance form
+still calls the trusted backend. The supervisor dashboard listens to attendance
+records in real time.
 
 Camera access requires HTTPS (localhost is allowed during local development).

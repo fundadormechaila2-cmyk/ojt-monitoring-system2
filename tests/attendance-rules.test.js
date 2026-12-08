@@ -10,12 +10,14 @@ import {
   getDocs,
   getFirestore,
   query,
+  serverTimestamp,
   setDoc,
   terminate,
   where,
+  writeBatch,
 } from "firebase/firestore";
 
-test("coordinators and students can read only authorized attendance", async (t) => {
+test("coordinators, supervisors, and students can access only authorized attendance and QR tokens", async (t) => {
   const emulator = process.env.FIRESTORE_EMULATOR_HOST;
   assert.ok(emulator, "Run this test against the Firestore emulator only.");
   const projectId = "demo-settings";
@@ -60,6 +62,13 @@ test("coordinators and students can read only authorized attendance", async (t) 
     seed("users/previous", { role: "coordinator", departmentId: "BSBA" }),
     seed("users/no-department", { role: "coordinator" }),
     seed("users/supervisor-a", { role: "supervisor" }),
+    seed("users/supervisor-b", { role: "supervisor" }),
+    seed("users/supervised-student", {
+      role: "student",
+      studentId: "S-1",
+      supervisorUid: "supervisor-a",
+      studentRecordId: "supervisor-a-student",
+    }),
     seed("users/legacy-coordinator", { role: "coordinator", department: "Bachelor of Science in Business Administration (BSBA)" }),
     seed("users/legacy-bsit", { role: "coordinator", department: "BSIT" }),
     seed("users/student-a", { role: "student", coordinatorUid: "coordinator-a", departmentId: "BSBA", studentRecordId: "a" }),
@@ -78,6 +87,14 @@ test("coordinators and students can read only authorized attendance", async (t) 
     seed("students/legacy", { coordinatorUid: "legacy-coordinator", departmentId: "BSBA", studentUid: "legacy-student" }),
     seed("students/legacy-other", { coordinatorUid: "legacy-coordinator", departmentId: "BSIT", studentUid: "legacy-other" }),
     seed("students/legacy-it", { coordinatorUid: "legacy-bsit", departmentId: "BSIT", studentUid: "legacy-it-student" }),
+    seed("students/supervisor-a-student", {
+      studentUid: "supervised-student",
+      supervisorUid: "supervisor-a",
+    }),
+    seed("students/supervisor-b-student", {
+      studentUid: "supervisor-b-student",
+      supervisorUid: "supervisor-b",
+    }),
     seed("attendance/a-current", { studentUid: "student-a", coordinatorUid: "coordinator-a", date: "2026-01-02" }),
     seed("attendance/a-previous", { studentUid: "student-a", coordinatorUid: "previous", date: "2026-01-01" }),
     seed("attendance/b-current", { studentUid: "student-b", coordinatorUid: "coordinator-b", date: "2026-01-02" }),
@@ -87,9 +104,21 @@ test("coordinators and students can read only authorized attendance", async (t) 
     seed("attendance/legacy", { studentUid: "legacy-student", date: "2026-01-02" }),
     seed("attendance/legacy-other", { studentUid: "legacy-other", date: "2026-01-02" }),
     seed("attendance/legacy-it", { studentUid: "legacy-it-student", date: "2026-01-02" }),
+    seed("attendance/supervisor-a-record", {
+      studentUid: "supervisor-a-student",
+      supervisorId: "supervisor-a",
+      date: "2026-01-02",
+    }),
+    seed("attendance/supervisor-b-record", {
+      studentUid: "supervisor-b-student",
+      supervisorId: "supervisor-b",
+      date: "2026-01-02",
+    }),
   ]);
   const coordinator = databaseFor("coordinator-a");
   const supervisor = databaseFor("supervisor-a");
+  const otherSupervisor = databaseFor("supervisor-b");
+  const supervisedStudent = databaseFor("supervised-student");
   const previousCoordinator = databaseFor("previous");
   const noDepartment = databaseFor("no-department");
   const legacyCoordinator = databaseFor("legacy-coordinator");
@@ -99,6 +128,125 @@ test("coordinators and students can read only authorized attendance", async (t) 
   const ids = (snapshot) => snapshot.docs.map((item) => item.id).sort();
 
   assert.deepEqual(ids(await studentQuery(student, "student-a")), ["a-current", "a-previous"]);
+  assert.deepEqual(ids(await getDocs(query(collection(supervisor, "students"),
+    where("supervisorUid", "==", "supervisor-a")))), ["supervisor-a-student"]);
+  assert.deepEqual(ids(await getDocs(query(collection(supervisor, "attendance"),
+    where("supervisorId", "==", "supervisor-a")))), ["supervisor-a-record"]);
+  await assert.rejects(getDoc(doc(supervisor, "students", "supervisor-b-student")), {
+    code: "permission-denied",
+  });
+  await assert.rejects(getDoc(doc(supervisor, "attendance", "supervisor-b-record")), {
+    code: "permission-denied",
+  });
+  await assert.rejects(getDoc(doc(otherSupervisor, "attendance", "supervisor-a-record")), {
+    code: "permission-denied",
+  });
+
+  const qrTokenId = "a".repeat(48);
+  const qrToken = doc(supervisedStudent, "attendanceQrTokens", qrTokenId);
+  await setDoc(qrToken, {
+    studentUid: "supervised-student",
+    studentRecordId: "supervisor-a-student",
+    studentId: "S-1",
+    studentName: "Assigned Student",
+    issuedAt: serverTimestamp(),
+  });
+  const issuedQrToken = (await getDoc(qrToken)).data();
+  assert.equal(issuedQrToken.studentUid, "supervised-student");
+  assert.ok(issuedQrToken.issuedAt?.toMillis());
+  assert.equal((await getDoc(doc(supervisor, "attendanceQrTokens", qrTokenId))).exists(), true);
+  await assert.rejects(getDoc(doc(otherSupervisor, "attendanceQrTokens", qrTokenId)), {
+    code: "permission-denied",
+  });
+  await assert.rejects(setDoc(doc(supervisedStudent, "attendanceQrTokens", "b".repeat(48)), {
+    studentUid: "student-a",
+    studentId: "S-2",
+    studentName: "Other Student",
+    issuedAt: serverTimestamp(),
+  }), { code: "permission-denied" });
+
+  const unclaimedTokenId = "d".repeat(48);
+  await setDoc(doc(supervisedStudent, "attendanceQrTokens", unclaimedTokenId), {
+    studentUid: "supervised-student",
+    studentRecordId: "supervisor-a-student",
+    studentId: "S-1",
+    studentName: "Assigned Student",
+    issuedAt: serverTimestamp(),
+  });
+  const claimOnlyBatch = writeBatch(supervisor);
+  claimOnlyBatch.update(doc(supervisor, "attendanceQrTokens", unclaimedTokenId), {
+    usedBy: "supervisor-a",
+    usedAt: serverTimestamp(),
+    attendanceId: "supervised-student_2026-01-02",
+    action: "AM / IN",
+    time: "08:00 AM",
+    studentId: "S-1",
+    studentName: "Assigned Student",
+    totalHours: 0,
+  });
+  await assert.rejects(claimOnlyBatch.commit(), { code: "permission-denied" });
+
+  const attendanceRef = doc(supervisor, "attendance", "supervised-student_2026-01-02");
+  const tokenBatch = writeBatch(supervisor);
+  tokenBatch.update(doc(supervisor, "attendanceQrTokens", qrTokenId), {
+    usedBy: "supervisor-a",
+    usedAt: serverTimestamp(),
+    attendanceId: "supervised-student_2026-01-02",
+    action: "AM / IN",
+    time: "08:00 AM",
+    studentId: "S-1",
+    studentName: "Assigned Student",
+    totalHours: 0,
+  });
+  tokenBatch.set(attendanceRef, {
+    studentUid: "supervised-student",
+    studentRecordId: "supervisor-a-student",
+    studentId: "S-1",
+    studentName: "Assigned Student",
+    date: "2026-01-02",
+    amIn: "08:00 AM",
+    timeIn: "08:00 AM",
+    timeOut: "",
+    totalHours: 0,
+    hours: 0,
+    status: "Present",
+    lastAttendanceAction: "AM / IN",
+    supervisorId: "supervisor-a",
+    attendanceQrTokenId: qrTokenId,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  await tokenBatch.commit();
+  assert.equal((await getDoc(attendanceRef)).data().amIn, "08:00 AM");
+
+  const replayBatch = writeBatch(supervisor);
+  replayBatch.update(doc(supervisor, "attendanceQrTokens", qrTokenId), {
+    usedBy: "supervisor-a",
+    usedAt: serverTimestamp(),
+    attendanceId: "supervised-student_2026-01-02",
+    action: "AM / OUT",
+    time: "12:00 PM",
+    studentId: "S-1",
+    studentName: "Assigned Student",
+    totalHours: 4,
+  });
+  replayBatch.update(attendanceRef, {
+    amOut: "12:00 PM",
+    lastAttendanceAction: "AM / OUT",
+    attendanceQrTokenId: qrTokenId,
+    updatedAt: serverTimestamp(),
+  });
+  await assert.rejects(replayBatch.commit(), { code: "permission-denied" });
+
+  await assert.rejects(setDoc(doc(supervisor, "attendance", "forged-qr-write"), {
+    studentUid: "supervised-student",
+    date: "2026-01-02",
+    supervisorId: "supervisor-a",
+    lastAttendanceAction: "AM / IN",
+    attendanceQrTokenId: "c".repeat(48),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }), { code: "permission-denied" });
   assert.deepEqual(ids(await studentQuery(coordinator, "student-a")), ["a-current", "a-previous"]);
   await assert.rejects(studentQuery(coordinator, "student-b"), { code: "permission-denied" });
   await assert.rejects(getDoc(doc(coordinator, "attendance", "b-current")), { code: "permission-denied" });

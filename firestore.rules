@@ -48,6 +48,99 @@ service cloud.firestore {
       return hasRole("staff");
     }
 
+    function isSupervisor() {
+      return hasRole("supervisor");
+    }
+
+    function supervisorAssignedToStudent(studentUid, studentRecordId) {
+      let safeStudentUid =
+        studentUid is string && studentUid != "" ? studentUid : "__invalid__";
+      let studentProfilePath =
+        /databases/$(database)/documents/users/$(safeStudentUid);
+      let safeRecordId =
+        studentRecordId is string && studentRecordId != ""
+          ? studentRecordId
+          : "__invalid__";
+      let studentRecordPath =
+        /databases/$(database)/documents/students/$(safeRecordId);
+      return isSupervisor() &&
+        studentUid is string &&
+        studentUid != "" &&
+        studentRecordId is string &&
+        studentRecordId != "" &&
+        exists(studentProfilePath) &&
+        get(studentProfilePath).data.get("role", "") == "student" &&
+        accountLifecycleAllows(get(studentProfilePath).data, "student") &&
+        get(studentProfilePath).data.get("mustChangePassword", false) != true &&
+        exists(studentRecordPath) &&
+        get(studentRecordPath).data.get("studentUid", "") == studentUid &&
+        get(studentRecordPath).data.get("supervisorUid", "") == request.auth.uid;
+    }
+
+    function validAttendanceQrWrite() {
+      let tokenId = request.resource.data.get("attendanceQrTokenId", "");
+      let safeTokenId =
+        tokenId is string && tokenId.matches("^[a-f0-9]{48}$")
+          ? tokenId
+          : "__invalid__";
+      let tokenPath =
+        /databases/$(database)/documents/attendanceQrTokens/$(safeTokenId);
+      let token = getAfter(tokenPath).data;
+      let studentUid = request.resource.data.get("studentUid", "");
+      let action = request.resource.data.get("lastAttendanceAction", "");
+      let time = token.get("time", "");
+      return isSupervisor() &&
+        tokenId is string &&
+        tokenId.matches("^[a-f0-9]{48}$") &&
+        existsAfter(tokenPath) &&
+        token.get("studentUid", "") == studentUid &&
+        token.get("studentRecordId", "") ==
+          request.resource.data.get("studentRecordId", "") &&
+        token.get("studentId", "") ==
+          request.resource.data.get("studentId", "") &&
+        token.get("studentName", "") ==
+          request.resource.data.get("studentName", "") &&
+        token.get("usedBy", "") == request.auth.uid &&
+        token.get("usedAt", null) == request.time &&
+        token.get("action", "") == action &&
+        request.resource.data.get("supervisorId", "") == request.auth.uid &&
+        request.resource.data.get("updatedAt", null) == request.time &&
+        supervisorAssignedToStudent(
+          studentUid,
+          token.get("studentRecordId", "")
+        ) &&
+        (
+          (action == "AM / IN" && request.resource.data.get("amIn", "") == time) ||
+          (action == "AM / OUT" && request.resource.data.get("amOut", "") == time) ||
+          (action == "PM / IN" && request.resource.data.get("pmIn", "") == time) ||
+          (action == "PM / OUT" && request.resource.data.get("pmOut", "") == time) ||
+          (action == "Overtime / IN" && request.resource.data.get("overtimeIn", "") == time) ||
+          (action == "Overtime / OUT" && request.resource.data.get("overtimeOut", "") == time)
+        );
+    }
+
+    function validAttendanceQrClaim(tokenId) {
+      let attendanceId = request.resource.data.get("attendanceId", "");
+      let safeAttendanceId =
+        attendanceId is string && attendanceId.matches("^[^/]+$")
+          ? attendanceId
+          : "__invalid__";
+      let attendancePath =
+        /databases/$(database)/documents/attendance/$(safeAttendanceId);
+      let attendance = getAfter(attendancePath).data;
+      return attendanceId is string &&
+        attendanceId.matches("^[^/]+$") &&
+        existsAfter(attendancePath) &&
+        attendance.get("attendanceQrTokenId", "") == tokenId &&
+        attendance.get("studentUid", "") == resource.data.get("studentUid", "") &&
+        attendance.get("studentRecordId", "") ==
+          resource.data.get("studentRecordId", "") &&
+        attendance.get("supervisorId", "") == request.auth.uid &&
+        attendance.get("lastAttendanceAction", "") ==
+          request.resource.data.get("action", "") &&
+        attendance.get("updatedAt", null) == request.time;
+    }
+
     function ownsAccount(uid) {
       return signedIn() && request.auth.uid == uid;
     }
@@ -305,6 +398,7 @@ service cloud.firestore {
 
     match /students/{studentId} {
       allow read: if isAdmin() ||
+        (isSupervisor() && resource.data.get("supervisorUid", "") == request.auth.uid) ||
         (
           isCoordinator() &&
           coordinatorDepartment() != "" &&
@@ -334,8 +428,77 @@ service cloud.firestore {
         );
     }
 
+    match /attendanceQrTokens/{tokenId} {
+        allow create: if hasRole("student") &&
+          request.resource.data.keys().hasOnly([
+            "studentUid", "studentRecordId", "studentId", "studentName", "issuedAt"
+          ]) &&
+          request.resource.data.keys().hasAll([
+            "studentUid", "studentRecordId", "studentId", "studentName", "issuedAt"
+          ]) &&
+          request.resource.data.studentUid == request.auth.uid &&
+          request.resource.data.studentRecordId ==
+            (
+              profile().data.get("studentRecordId", "") != ""
+                ? profile().data.studentRecordId
+                : request.auth.uid
+            ) &&
+          request.resource.data.studentId is string &&
+          request.resource.data.studentName is string &&
+          request.resource.data.issuedAt == request.time;
+
+        allow read: if (
+            hasRole("student") &&
+            ownsAccount(resource.data.get("studentUid", ""))
+          ) || (
+            supervisorAssignedToStudent(
+              resource.data.get("studentUid", ""),
+              resource.data.get("studentRecordId", "")
+            )
+          );
+
+        allow update: if supervisorAssignedToStudent(
+            resource.data.get("studentUid", ""),
+            resource.data.get("studentRecordId", "")
+          ) &&
+          resource.data.get("usedAt", null) == null &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "usedBy", "usedAt", "action", "time", "studentId", "studentName",
+            "totalHours", "attendanceId"
+          ]) &&
+          request.resource.data.keys().hasAll([
+            "usedBy", "usedAt", "action", "time", "studentId", "studentName",
+            "totalHours", "attendanceId"
+          ]) &&
+          request.resource.data.usedBy == request.auth.uid &&
+          request.resource.data.usedAt == request.time &&
+          request.resource.data.action in [
+            "AM / IN", "AM / OUT", "PM / IN", "PM / OUT",
+            "Overtime / IN", "Overtime / OUT"
+          ] &&
+          request.resource.data.time is string &&
+          request.resource.data.studentId is string &&
+          request.resource.data.studentName is string &&
+          request.resource.data.totalHours is number &&
+          validAttendanceQrClaim(tokenId);
+
+        allow delete: if hasRole("student") &&
+          ownsAccount(resource.data.get("studentUid", ""));
+    }
+
     match /attendance/{attendanceId} {
       allow read: if isAdmin() || isStaff() ||
+          (
+            isSupervisor() &&
+            (
+              resource == null ||
+              resource.data.get("supervisorId", "") == request.auth.uid ||
+              supervisorAssignedToStudent(
+                resource.data.get("studentUid", ""),
+                resource.data.get("studentRecordId", "")
+              )
+            )
+          ) ||
         (
           isCoordinator() &&
           coordinatorDepartment() != "" &&
@@ -351,7 +514,38 @@ service cloud.firestore {
         ) ||
         (hasRole("student") && resource.data.studentUid == request.auth.uid);
 
-      allow create, update, delete: if isAdmin() || isStaff();
+      allow create: if isAdmin() || isStaff() || (
+        validAttendanceQrWrite() &&
+        request.resource.data.keys().hasOnly([
+          "studentUid", "studentId", "studentName", "date",
+          "studentRecordId",
+          "amIn", "amOut", "pmIn", "pmOut", "overtimeIn", "overtimeOut",
+          "timeIn", "timeOut", "totalHours", "hours", "status",
+          "lastAttendanceAction", "supervisorId", "attendanceQrTokenId",
+          "updatedAt", "createdAt"
+        ]) &&
+        request.resource.data.keys().hasAll([
+          "studentUid", "studentId", "studentName", "date",
+          "studentRecordId",
+          "lastAttendanceAction", "supervisorId", "attendanceQrTokenId",
+          "updatedAt", "createdAt"
+        ]) &&
+        request.resource.data.createdAt == request.time
+      );
+
+      allow update: if isAdmin() || isStaff() || (
+        validAttendanceQrWrite() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "studentUid", "studentId", "studentName", "date",
+          "studentRecordId",
+          "amIn", "amOut", "pmIn", "pmOut", "overtimeIn", "overtimeOut",
+          "timeIn", "timeOut", "totalHours", "hours", "status",
+          "lastAttendanceAction", "supervisorId", "attendanceQrTokenId",
+          "updatedAt"
+        ])
+      );
+
+      allow delete: if isAdmin() || isStaff();
     }
 
     match /journals/{journalId} {
