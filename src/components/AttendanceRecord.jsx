@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 import { FileDown } from "lucide-react";
-import { formatAttendanceDate } from "../services/attendanceRecord";
+import {
+  filterAttendanceRecordsByMonth,
+  formatAttendanceDate,
+  formatAttendanceMonth,
+} from "../services/attendanceRecord";
 
 function AttendanceRecord({
   studentName,
@@ -13,14 +17,15 @@ function AttendanceRecord({
   error,
   studentRecordError,
 }) {
-  const [dateFilter, setDateFilter] = useState("");
+  const [monthFilter, setMonthFilter] = useState("");
   const [pdfError, setPdfError] = useState("");
   const [pdfStatus, setPdfStatus] = useState("");
   const [pdfLoading, setPdfLoading] = useState(false);
   const visibleRecords = useMemo(
-    () => records.filter((record) => !dateFilter || record.date === dateFilter),
-    [records, dateFilter],
+    () => filterAttendanceRecordsByMonth(records, monthFilter),
+    [records, monthFilter],
   );
+  const selectedMonth = formatAttendanceMonth(monthFilter);
   const downloadAttendanceRecordPdf = async () => {
     setPdfError("");
     setPdfStatus("");
@@ -31,7 +36,7 @@ function AttendanceRecord({
         { studentName, studentId, course, company, academicYear },
         visibleRecords,
         records,
-        dateFilter,
+        selectedMonth,
       );
       setPdfStatus("Attendance record PDF downloaded. Open it from your downloads to print.");
     } catch (downloadError) {
@@ -47,19 +52,19 @@ function AttendanceRecord({
       <div className="attendance-record-toolbar">
         <div className="attendance-record-toolbar-heading">
           <h2>Attendance History</h2>
-          <p>{dateFilter ? "Only the selected date will be included in the PDF." : "View and download your OJT attendance record as a PDF."}</p>
+          <p>{selectedMonth ? `Only ${selectedMonth} will be included in the PDF.` : "View and download your OJT attendance record as a PDF."}</p>
         </div>
         <div className="attendance-record-toolbar-actions">
           <label>
-            Filter by date
+            Filter by month
             <input
-              type="date"
-              value={dateFilter}
-              onChange={(event) => setDateFilter(event.target.value)}
+              type="month"
+              value={monthFilter}
+              onChange={(event) => setMonthFilter(event.target.value)}
             />
           </label>
-          {dateFilter && (
-            <button type="button" onClick={() => setDateFilter("")}>
+          {monthFilter && (
+            <button type="button" onClick={() => setMonthFilter("")}>
               Clear filter
             </button>
           )}
@@ -133,7 +138,7 @@ function AttendanceRecord({
                 <tr>
                   <td colSpan={7}>
                     {records.length
-                      ? "No attendance records found for this date."
+                      ? "No attendance records found for this month."
                       : "No attendance records have been recorded yet."}
                   </td>
                 </tr>

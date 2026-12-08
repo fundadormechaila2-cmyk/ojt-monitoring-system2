@@ -1,4 +1,15 @@
 .workspace-data-card.supervisor-directory {
+  --workspace-ink: #172033;
+  --workspace-muted: #718096;
+  --workspace-border: #e2eaf4;
+  --workspace-surface: #fff;
+  --workspace-surface-raised: #f7faff;
+  --workspace-focus: #7aa6e0;
+  --workspace-link: #2868c7;
+  --workspace-success-bg: #e5f7f0;
+  --workspace-success-ink: #13836b;
+  --workspace-neutral-bg: #f2f5f9;
+  --workspace-neutral-ink: #596a80;
   overflow: visible;
   padding: clamp(16px, 2.5vw, 24px);
   border-color: var(--workspace-border);

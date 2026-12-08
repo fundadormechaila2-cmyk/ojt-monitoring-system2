@@ -1,6 +1,10 @@
 import { getRecordPeriods, summarizeAttendance } from "./manualAttendanceService";
 
-export { formatAttendanceDate } from "./attendanceDate.js";
+export {
+  filterAttendanceRecordsByMonth,
+  formatAttendanceDate,
+  formatAttendanceMonth,
+} from "./attendanceDate.js";
 
 export function withAttendanceTimes(record) {
   const periods = getRecordPeriods(record);

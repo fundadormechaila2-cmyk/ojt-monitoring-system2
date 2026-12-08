@@ -253,6 +253,83 @@
   font-size: 12px;
 }
 
+.student-dashboard-page .student-dashboard-recent-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.student-dashboard-recent-panel {
+  min-width: 0;
+}
+
+.student-dashboard-recent-panel .student-panel-header > div:first-child {
+  min-width: 0;
+}
+
+.student-dashboard-recent-panel .student-panel-title {
+  font-size: clamp(15px, 1.5vw, 18px);
+  line-height: 1.25;
+}
+
+.student-dashboard-page .student-dashboard-attendance-table {
+  table-layout: fixed;
+}
+
+.student-dashboard-page .student-dashboard-attendance-table th,
+.student-dashboard-page .student-dashboard-attendance-table td {
+  padding: 9px 7px;
+  font-size: 11px;
+  line-height: 1.35;
+  vertical-align: middle;
+}
+
+.student-dashboard-page .student-dashboard-attendance-table th {
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.student-dashboard-page .student-dashboard-attendance-table th:nth-child(1),
+.student-dashboard-page .student-dashboard-attendance-table td:nth-child(1) {
+  width: 62%;
+  white-space: nowrap;
+}
+
+.student-dashboard-page .student-dashboard-attendance-table th:nth-child(2),
+.student-dashboard-page .student-dashboard-attendance-table td:nth-child(2) {
+  width: 38%;
+  text-align: right;
+}
+
+.student-dashboard-page .student-dashboard-attendance-table td .workspace-pill {
+  padding: 4px 8px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.student-dashboard-page .student-dashboard-reports-list li {
+  align-items: flex-start;
+}
+
+.student-dashboard-reports-list .student-notification-item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.student-dashboard-reports-list .student-notification-item strong {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.student-dashboard-reports-list .workspace-pill {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .student-panel-title {
   margin: 0;
   font-size: 18px;
@@ -987,6 +1064,16 @@
   .student-progress-grid,
   .student-form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .student-dashboard-page .student-dashboard-recent-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .student-dashboard-page .student-dashboard-attendance-table {
+    display: table;
+    overflow: visible;
+    table-layout: fixed;
   }
 
   .student-table,

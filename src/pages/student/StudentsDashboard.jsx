@@ -23,11 +23,6 @@ function validHours(record) {
   return summarizeAttendance(getRecordPeriods(record)).totalHours;
 }
 
-function latestTimeOut(record) {
-  const periods = getRecordPeriods(record);
-  return periods.overtimeOut || periods.pmOut || periods.amOut || "—";
-}
-
 function formatDate(value) {
   if (!value) return "—";
   const date = new Date(`${value}T00:00:00`);
@@ -286,8 +281,8 @@ function StudentsDashboard() {
         </div>
       </section>
 
-      <section className="student-grid-two" style={{ marginTop: "18px" }}>
-        <div className="student-card student-panel">
+      <section className="student-grid-two student-dashboard-recent-grid" style={{ marginTop: "18px" }}>
+        <div className="student-card student-panel student-dashboard-recent-panel student-dashboard-attendance-panel">
           <div className="student-panel-header">
             <div>
               <p className="student-panel-subtitle">Recent entries</p>
@@ -304,12 +299,10 @@ function StudentsDashboard() {
             </button>
           </div>
 
-          <table className="student-table">
+          <table className="student-table student-dashboard-attendance-table">
             <thead>
               <tr>
                 <th>Date</th>
-                <th>In (AM)</th>
-                <th>Out (PM)</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -317,22 +310,20 @@ function StudentsDashboard() {
               {attendanceHistory.map((record) => (
                 <tr key={record.id}>
                   <td>{formatDate(record.date)}</td>
-                  <td>{getRecordPeriods(record).amIn || "—"}</td>
-                  <td>{latestTimeOut(record)}</td>
                   <td>
                     <StatusBadge value={summarizeAttendance(getRecordPeriods(record)).status} />
                   </td>
                 </tr>
               ))}
-              {loading && <tr><td colSpan="4">Loading attendance records...</td></tr>}
+              {loading && <tr><td colSpan="2">Loading attendance records...</td></tr>}
               {!loading && attendanceHistory.length === 0 && (
-                <tr><td colSpan="4">No attendance records yet.</td></tr>
+                <tr><td colSpan="2">No attendance records yet.</td></tr>
               )}
             </tbody>
           </table>
         </div>
 
-        <div className="student-card student-panel">
+        <div className="student-card student-panel student-dashboard-recent-panel">
           <div className="student-panel-header">
             <div>
               <p className="student-panel-subtitle">Submitted work</p>
@@ -352,12 +343,14 @@ function StudentsDashboard() {
             </div>
           </div>
 
-          <ul className="student-notification-list">
+          <ul className="student-notification-list student-dashboard-reports-list">
             {journalError && <li className="student-dashboard-error" role="alert">{journalError}</li>}
             {recentReports.map((report) => (
               <li key={report.id}>
                 <div className="student-notification-item">
-                  <strong>{report.taskPerformed || "Journal report"}</strong>
+                  <strong title={report.taskPerformed || "Journal report"}>
+                    {report.taskPerformed || "Journal report"}
+                  </strong>
                   <span>{formatDate(report.date)}</span>
                 </div>
                 <StatusBadge value="Submitted" />

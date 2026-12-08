@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Eye, Search } from "lucide-react";
-import { COURSES } from "../../constants/courses";
 import DepartmentBadge from "../../components/DepartmentBadge";
 import { CoordinatorState, normalizedStudents, useCoordinatorData, useFilteredStudents } from "./coordinatorData.jsx";
 import { DataCard, PageHero, StatusBadge } from "../../components/WorkspaceUI";
@@ -10,10 +9,9 @@ function Students() {
   const { data, loading, error } = useCoordinatorData();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All statuses");
-  const [course, setCourse] = useState("All courses");
   const [selected, setSelected] = useState(null);
   const records = normalizedStudents(data.students, data.attendance);
-  const visible = useFilteredStudents(records, search, { status, course });
+  const visible = useFilteredStudents(records, search, { status });
 
   return (
     <CoordinatorState
@@ -37,9 +35,6 @@ function Students() {
             </label>
             <select aria-label="Filter by status" value={status} onChange={(event) => setStatus(event.target.value)}>
               <option>All statuses</option><option>Ongoing</option><option>Pending</option><option>Completed</option>
-            </select>
-            <select aria-label="Filter by course" value={course} onChange={(event) => setCourse(event.target.value)}>
-              <option>All courses</option>{COURSES.map((item) => <option key={item}>{item}</option>)}
             </select>
           </div>
           {visible.length === 0 ? (
