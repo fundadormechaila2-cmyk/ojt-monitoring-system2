@@ -394,6 +394,7 @@ service cloud.firestore {
 
     match /schoolYears/{yearId} {
       allow read: if isAdmin() || isCoordinator();
+      allow create, update, delete: if isAdmin();
     }
 
     match /students/{studentId} {

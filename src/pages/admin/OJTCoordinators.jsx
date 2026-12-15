@@ -32,6 +32,7 @@ import {
   resendCoordinatorSetupEmail,
 } from "../../services/coordinatorAccountService";
 import DepartmentBadge from "../../components/DepartmentBadge";
+import { updateAccountEmail } from "../../services/accountEmailService";
 import "./OJTCoordinators.css";
 
 const emptyForm = {
@@ -160,6 +161,32 @@ function OJTCoordinators() {
     event.preventDefault();
     setError("");
 
+    const coordinatorId = form.coordinatorId.trim();
+    const email = form.email.trim();
+    const phone = form.phone.trim();
+    if (!coordinatorId) {
+      setError("Coordinator ID is required.");
+      return;
+    }
+    if (!email) {
+      setError("Email address is required.");
+      return;
+    }
+    if (!phone) {
+      setError("Contact number is required.");
+      return;
+    }
+
+    const duplicateCoordinatorId = coordinators.find(
+      (coordinator) =>
+        coordinator.id !== editingCoordinator?.id &&
+        String(coordinator.coordinatorId || "").trim().toLowerCase() === coordinatorId.toLowerCase(),
+    );
+    if (duplicateCoordinatorId) {
+      setError(`Coordinator ID ${coordinatorId} is already in use.`);
+      return;
+    }
+
     const departmentId = departmentIdFor(form.department);
     const existing = coordinators.find(
       (coordinator) =>
@@ -177,10 +204,17 @@ function OJTCoordinators() {
     setSaving(true);
     try {
       if (editingCoordinator) {
+        if (
+          email.toLowerCase() !==
+          String(editingCoordinator.email || "").trim().toLowerCase()
+        ) {
+          await updateAccountEmail(editingCoordinator.id, email);
+        }
         await updateDoc(doc(db, "users", editingCoordinator.id), {
           firstName: form.firstName.trim(),
           lastName: form.lastName.trim(),
           coordinatorId: form.coordinatorId.trim(),
+          email,
           phone: form.phone.trim(),
           department: form.department,
           ...departmentFields(form.department),
@@ -198,6 +232,7 @@ function OJTCoordinators() {
 
       const result = await createCoordinatorAccount({
         fullName: form.fullName,
+        coordinatorId: form.coordinatorId,
         email: form.email,
         phone: form.phone,
         department: departmentId,
@@ -478,6 +513,15 @@ function OJTCoordinators() {
               ) : (
                 <>
                   <label>
+                    Coordinator ID
+                    <input
+                      required
+                      maxLength={50}
+                      value={form.coordinatorId}
+                      onChange={(event) => updateField("coordinatorId", event.target.value)}
+                    />
+                  </label>
+                  <label>
                     Full Name
                     <input
                       required
@@ -490,6 +534,7 @@ function OJTCoordinators() {
                     Contact number
                     <input
                       type="tel"
+                      required
                       maxLength={30}
                       value={form.phone}
                       onChange={(event) => updateField("phone", event.target.value)}
@@ -503,7 +548,6 @@ function OJTCoordinators() {
                   type="email"
                   required
                   maxLength={254}
-                  readOnly={Boolean(editingCoordinator)}
                   value={form.email}
                   onChange={(event) => updateField("email", event.target.value)}
                 />
@@ -512,11 +556,11 @@ function OJTCoordinators() {
                 <>
                   <label>
                     Coordinator ID
-                    <input value={form.coordinatorId} onChange={(event) => updateField("coordinatorId", event.target.value)} />
+                    <input required maxLength={50} value={form.coordinatorId} onChange={(event) => updateField("coordinatorId", event.target.value)} />
                   </label>
                   <label>
                     Contact number
-                    <input type="tel" value={form.phone} onChange={(event) => updateField("phone", event.target.value)} />
+                    <input type="tel" required maxLength={30} value={form.phone} onChange={(event) => updateField("phone", event.target.value)} />
                   </label>
                 </>
               )}
@@ -531,7 +575,7 @@ function OJTCoordinators() {
               </label>
               <p className="coordinators-form-note">
                 {editingCoordinator
-                  ? "Email address is the coordinator's login and cannot be changed here."
+                  ? "Changing the email also updates the coordinator's login address."
                   : "A password setup link will be sent to this email. The coordinator must set a password before signing in."}
               </p>
               <footer>

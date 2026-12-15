@@ -52,12 +52,14 @@ async function createCoordinatorAccountHandler(request) {
   const { db, adminUid } = await requireAdministrator(request);
   const data = request.data || {};
   const fullName = String(data.fullName || "").trim().replace(/\s+/g, " ");
+  const coordinatorId = String(data.coordinatorId || "").trim();
   const email = String(data.email || "").trim().toLowerCase();
   const phone = String(data.phone || "").trim();
   const departmentId = departmentIdFor(data.department);
-  if (!fullName || fullName.length > 120 || email.length > 254 ||
+  if (!fullName || fullName.length > 120 || !coordinatorId || coordinatorId.length > 50 ||
+      !phone || phone.length > 30 || email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !departmentId) {
-    throw new HttpsError("invalid-argument", "Enter a valid name, email address, and department.");
+    throw new HttpsError("invalid-argument", "Enter a valid Coordinator ID, name, email address, contact number, and department.");
   }
   const password = generateTemporaryPassword();
   const auth = getAuth();
@@ -73,7 +75,7 @@ async function createCoordinatorAccountHandler(request) {
   }
   const [firstName, ...lastName] = fullName.split(" ");
   const profile = {
-    uid: account.uid, coordinatorId: `COORD-${account.uid}`, firstName,
+    uid: account.uid, coordinatorId, firstName,
     lastName: lastName.join(" "), fullName, email, phone,
     department: departmentLabels[departmentId], departmentId, role: "coordinator",
     status: "ACTIVE", accountStatus: "ACTIVE", isActive: true, isArchived: false,

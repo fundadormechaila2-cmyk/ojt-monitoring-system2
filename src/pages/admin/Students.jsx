@@ -39,6 +39,7 @@ import {
   resendStudentAccountNotification,
 } from "../../services/userManagementSevice";
 import DepartmentBadge from "../../components/DepartmentBadge";
+import { updateAccountEmail } from "../../services/accountEmailService";
 import { normalizedStudents } from "../coordinator/coordinatorData";
 import "./Students.css";
 
@@ -539,6 +540,12 @@ function Students() {
     setSaving(true);
     setError("");
     try {
+      if (
+        account &&
+        normalizedEmail !== String(account.email || "").trim().toLowerCase()
+      ) {
+        await updateAccountEmail(account.id, normalizedEmail);
+      }
       await updateDoc(doc(db, "students", editingStudent.id), studentUpdate);
       const syncWarnings = [];
 
@@ -1439,7 +1446,6 @@ function Students() {
                 <input
                   type="email"
                   required
-                  readOnly={Boolean(accountForStudent(editingStudent, users))}
                   value={editForm.email}
                   onChange={(event) =>
                     setEditForm((current) => ({
@@ -1449,7 +1455,9 @@ function Students() {
                   }
                 />
                 {accountForStudent(editingStudent, users) && (
-                  <small>Change the email through account management for a linked login.</small>
+                  <small>
+                    Linked student accounts will use this email for sign-in.
+                  </small>
                 )}
               </label>
               <label>

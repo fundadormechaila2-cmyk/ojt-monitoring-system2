@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { EmailAuthProvider, reauthenticateWithCredential, signOut, updatePassword } from "firebase/auth";
+import { EmailAuthProvider, reauthenticateWithCredential, reload, signOut, updatePassword } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import {
   Check,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { auth, db } from "../../services/firebase";
 import { roleAccountRef } from "../../services/accountCollections";
+import { updateAccountEmail } from "../../services/accountEmailService";
 import { useAuth } from "../../context/useAuth";
 import { DataCard, PageHero } from "../../components/WorkspaceUI";
 import "../../styles/settings.css";
@@ -20,6 +21,7 @@ const defaultProfile = {
   firstName: "",
   lastName: "",
   contactNumber: "",
+  email: "",
 };
 
 function Settings() {
@@ -54,6 +56,7 @@ function Settings() {
             firstName: data.firstName || "",
             lastName: data.lastName || "",
             contactNumber: data.contactNumber || data.contact || "",
+            email: data.email || firebaseUser?.email || "",
           });
         }
       } catch (loadError) {
@@ -65,7 +68,7 @@ function Settings() {
     };
     loadSettings();
     return () => { mounted = false; };
-  }, [user?.uid]);
+  }, [firebaseUser?.email, user?.uid]);
 
   const showNotice = (message) => {
     setError("");
@@ -93,8 +96,16 @@ function Settings() {
       setError("First name and last name are required.");
       return;
     }
+    if (!profile.email.trim()) {
+      setError("Email address is required.");
+      return;
+    }
     setSaving(true);
     try {
+      if (profile.email.trim().toLowerCase() !== email.trim().toLowerCase()) {
+        await updateAccountEmail(user.uid, profile.email.trim());
+        await reload(firebaseUser).catch(() => {});
+      }
       const changes = {
         firstName: profile.firstName.trim(),
         lastName: profile.lastName.trim(),
@@ -190,7 +201,7 @@ function Settings() {
           {navItems.map(({ id, label, icon: Icon }) => <button type="button" key={id} className={activeSection === id ? "active" : ""} onClick={() => setActiveSection(id)}><Icon size={17} /><span>{label}</span>{activeSection === id && <ChevronRight size={15} />}</button>)}
         </aside>
         <div className="settings-content">
-          {activeSection === "profile" && <DataCard className="settings-card"><SettingsHeading icon={UserRound} eyebrow="Personal details" title="Profile" description="Update the information associated with your OJT Monitoring System account." /><form onSubmit={saveChanges}><div className="profile-identity"><div className="profile-avatar">{initials}</div><div><h3>{fullName}</h3><p>{roleLabel}</p></div></div><div className="settings-form-grid"><TextField label="First Name" value={profile.firstName} onChange={(value) => updateField("firstName", value)} /><TextField label="Last Name" value={profile.lastName} onChange={(value) => updateField("lastName", value)} /><ReadOnlyField label="Email" value={email || "—"} /><TextField label="Contact Number" value={profile.contactNumber} onChange={(value) => updateField("contactNumber", value)} /></div><SettingsActions saving={saving} onReset={resetDefaults} /></form></DataCard>}
+          {activeSection === "profile" && <DataCard className="settings-card"><SettingsHeading icon={UserRound} eyebrow="Personal details" title="Profile" description="Update the information associated with your OJT Monitoring System account." /><form onSubmit={saveChanges}><div className="profile-identity"><div className="profile-avatar">{initials}</div><div><h3>{fullName}</h3><p>{roleLabel}</p></div></div><div className="settings-form-grid"><TextField label="First Name" value={profile.firstName} onChange={(value) => updateField("firstName", value)} /><TextField label="Last Name" value={profile.lastName} onChange={(value) => updateField("lastName", value)} /><TextField label="Email" value={profile.email} onChange={(value) => updateField("email", value)} /><TextField label="Contact Number" value={profile.contactNumber} onChange={(value) => updateField("contactNumber", value)} /></div><SettingsActions saving={saving} onReset={resetDefaults} /></form></DataCard>}
 
           {activeSection === "account" && (
             <DataCard className="settings-card">
@@ -278,7 +289,6 @@ function Settings() {
 
 function SettingsHeading({ icon: Icon, eyebrow, title, description }) { return <div className="settings-card-heading"><span className="settings-heading-icon"><Icon size={18} /></span><div><p>{eyebrow}</p><h2>{title}</h2><span>{description}</span></div></div>; }
 function TextField({ label, value, onChange }) { return <label className="settings-field"><span>{label}</span><input value={value} onChange={(event) => onChange(event.target.value)} /></label>; }
-function ReadOnlyField({ label, value }) { return <label className="settings-field"><span>{label}</span><input value={value} readOnly /></label>; }
 function PasswordField({ label, value, onChange, visible }) { return <label className="settings-field"><span>{label}</span><input type={visible ? "text" : "password"} value={value} onChange={(event) => onChange(event.target.value)} autoComplete="current-password" /></label>; }
 function SettingsActions({ saving, onReset }) { return <div className="settings-card-actions"><button type="button" className="settings-outline-button" onClick={onReset}>Reset to Default</button><button type="submit" className="settings-primary-button" disabled={saving}><Save size={14} /> {saving ? "Saving..." : "Save Changes"}</button></div>; }
 

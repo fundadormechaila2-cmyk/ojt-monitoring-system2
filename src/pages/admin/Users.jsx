@@ -8,6 +8,7 @@ import { createManagedUser } from "../../services/userManagementSevice";
 import { roleAccountRef, syncRoleAccount } from "../../services/accountCollections";
 import { DataCard, PageHero } from "../../components/WorkspaceUI";
 import DepartmentBadge from "../../components/DepartmentBadge";
+import { updateAccountEmail } from "../../services/accountEmailService";
 import "../../styles/users-management.css";
 
 const roles = ["admin", "coordinator", "supervisor", "student"];
@@ -93,6 +94,12 @@ function Users() {
         });
         alert(`User created. Temporary password: ${managedUser.temporaryPassword}`);
       } else {
+        if (
+          data.email.toLowerCase() !==
+          String(modal.item.email || "").trim().toLowerCase()
+        ) {
+          await updateAccountEmail(modal.item.id, data.email);
+        }
         await updateDoc(doc(db, "users", modal.item.id), data);
         await syncRoleAccount(modal.item.id, data);
         showNotice("User profile updated successfully.");

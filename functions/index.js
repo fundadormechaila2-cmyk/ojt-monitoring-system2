@@ -23,6 +23,7 @@ exports.completePasswordChange = require("./passwordChange").completePasswordCha
 exports.createSupervisorAccount = require("./supervisorRegistration").createSupervisorAccount;
 exports.resendSupervisorAccountNotification = require("./supervisorRegistration").resendSupervisorAccountNotification;
 exports.mirrorRoleAccount = require("./roleAccountMirror").mirrorRoleAccount;
+exports.updateAccountEmail = require("./accountEmailUpdate").updateAccountEmail;
 
 const accountManagementOrigins = [
   "http://localhost:5173",

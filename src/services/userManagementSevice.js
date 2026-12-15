@@ -256,6 +256,16 @@ async function createSetupAccount(data, role) {
   if (role === "coordinator" && !coordinatorDepartment.departmentId) {
     throw new Error("Select a valid coordinator department.");
   }
+  if (role === "coordinator") {
+    const coordinatorId = String(data.coordinatorId || "").trim();
+    const phone = String(data.phone || "").trim();
+    if (!coordinatorId || coordinatorId.length > 50) {
+      throw new Error("Enter a valid Coordinator ID (1 to 50 characters).");
+    }
+    if (!phone || phone.length > 30) {
+      throw new Error("Enter a valid contact number.");
+    }
+  }
 
   let firebaseUser;
   let profileSaved = false;
@@ -272,7 +282,7 @@ async function createSetupAccount(data, role) {
       accountNotificationUpdatedAt: serverTimestamp(),
       createdAt: serverTimestamp(), createdBy: data.createdBy, updatedAt: serverTimestamp(),
       ...(role === "coordinator" ? {
-        coordinatorId: `COORD-${firebaseUser.uid}`,
+        coordinatorId: String(data.coordinatorId || "").trim(),
         fullName: `${firstName} ${lastName}`.trim(),
         phone: String(data.phone || "").trim(),
         accountStatus: "ACTIVE",
@@ -426,7 +436,12 @@ export const createManagedUser = async ({
   }
   if (role === "coordinator") {
     return createCoordinatorLoginAccount({
-      fullName: `${firstName.trim()} ${lastName.trim()}`, email, department, createdBy,
+      fullName: `${firstName.trim()} ${lastName.trim()}`,
+      coordinatorId,
+      email,
+      phone,
+      department,
+      createdBy,
     });
   }
 

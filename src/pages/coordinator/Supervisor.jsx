@@ -39,6 +39,7 @@ import DepartmentBadge from "../../components/DepartmentBadge";
 import RowActionsMenu from "../../components/RowActionsMenu";
 import { DataCard, PageHero, StatusBadge } from "../../components/WorkspaceUI";
 import { recordDepartmentId } from "../../constants/departments";
+import { updateAccountEmail } from "../../services/accountEmailService";
 
 const emptyForm = {
   firstName: "",
@@ -349,6 +350,7 @@ function Supervisor() {
       ...emptyForm,
       firstName: supervisor.firstName || "",
       lastName: supervisor.lastName || "",
+      email: supervisor.email || "",
       phone: supervisor.phone || "",
       partnerCompanyId: supervisor.partnerCompanyId || "",
       company:
@@ -585,11 +587,12 @@ function Supervisor() {
     const firstName = form.firstName.trim();
     const lastName = form.lastName.trim();
     const phone = form.phone.trim();
+    const email = form.email.trim();
     const company = form.company.trim();
     const schoolYear = form.schoolYear.trim();
-    if (!firstName || !lastName || !company || !schoolYear) {
+    if (!firstName || !lastName || !email || !company || !schoolYear) {
       setFormError(
-        "Enter the supervisor's name, partner company, and School Year.",
+        "Enter the supervisor's name, email, partner company, and School Year.",
       );
       return;
     }
@@ -603,6 +606,9 @@ function Supervisor() {
     const supervisorName = `${firstName} ${lastName}`;
     setSaving(true);
     try {
+      if (email.toLowerCase() !== String(supervisor.email || "").trim().toLowerCase()) {
+        await updateAccountEmail(supervisor.id, email);
+      }
       await runTransaction(db, async (transaction) => {
         const supervisorRef = doc(db, "users", supervisor.id);
         const studentRefs = assignedStudents.map((student) =>
@@ -624,6 +630,7 @@ function Supervisor() {
         transaction.update(supervisorRef, {
           firstName,
           lastName,
+          email,
           phone,
           position: form.position.trim(),
           company,
@@ -1175,15 +1182,17 @@ function Supervisor() {
                   className="mt-1.5 block box-border min-w-0 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-500"
                   id="edit-supervisor-email"
                   type="email"
-                  value={
-                    supervisors.find((item) => item.id === modal.supervisorId)
-                      ?.email || ""
+                  required
+                  value={form.email}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      email: event.target.value,
+                    }))
                   }
-                  readOnly
                 />
                 <span className="mt-1 block text-xs font-normal text-slate-500">
-                  Sign-in email changes require updating the Firebase
-                  Authentication account.
+                  Changing this email updates the supervisor's login address.
                 </span>
               </label>
               <FormField
