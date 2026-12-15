@@ -199,6 +199,7 @@ function OJTCoordinators() {
       const result = await createCoordinatorAccount({
         fullName: form.fullName,
         email: form.email,
+        phone: form.phone,
         department: departmentId,
       });
 
@@ -475,15 +476,26 @@ function OJTCoordinators() {
                   </label>
                 </>
               ) : (
-                <label>
-                  Full Name
-                  <input
-                    required
-                    maxLength={120}
-                    value={form.fullName}
-                    onChange={(event) => updateField("fullName", event.target.value)}
-                  />
-                </label>
+                <>
+                  <label>
+                    Full Name
+                    <input
+                      required
+                      maxLength={120}
+                      value={form.fullName}
+                      onChange={(event) => updateField("fullName", event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Contact number
+                    <input
+                      type="tel"
+                      maxLength={30}
+                      value={form.phone}
+                      onChange={(event) => updateField("phone", event.target.value)}
+                    />
+                  </label>
+                </>
               )}
               <label>
                 Email address

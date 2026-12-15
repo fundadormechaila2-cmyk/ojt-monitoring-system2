@@ -53,6 +53,7 @@ async function createCoordinatorAccountHandler(request) {
   const data = request.data || {};
   const fullName = String(data.fullName || "").trim().replace(/\s+/g, " ");
   const email = String(data.email || "").trim().toLowerCase();
+  const phone = String(data.phone || "").trim();
   const departmentId = departmentIdFor(data.department);
   if (!fullName || fullName.length > 120 || email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !departmentId) {
@@ -73,7 +74,7 @@ async function createCoordinatorAccountHandler(request) {
   const [firstName, ...lastName] = fullName.split(" ");
   const profile = {
     uid: account.uid, coordinatorId: `COORD-${account.uid}`, firstName,
-    lastName: lastName.join(" "), fullName, email,
+    lastName: lastName.join(" "), fullName, email, phone,
     department: departmentLabels[departmentId], departmentId, role: "coordinator",
     status: "ACTIVE", accountStatus: "ACTIVE", isActive: true, isArchived: false,
     mustChangePassword: true, accountNotificationStatus: "Pending",

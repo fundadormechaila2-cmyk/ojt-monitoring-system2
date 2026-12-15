@@ -274,6 +274,7 @@ async function createSetupAccount(data, role) {
       ...(role === "coordinator" ? {
         coordinatorId: `COORD-${firebaseUser.uid}`,
         fullName: `${firstName} ${lastName}`.trim(),
+        phone: String(data.phone || "").trim(),
         accountStatus: "ACTIVE",
         ...coordinatorDepartment,
       } : {

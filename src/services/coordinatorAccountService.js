@@ -7,12 +7,14 @@ import { auth } from "./firebase";
 export async function createCoordinatorAccount({
   fullName,
   email,
+  phone,
   department,
 }) {
   try {
     return await createCoordinatorLoginAccount({
       fullName,
       email,
+      phone,
       department,
       createdBy: auth.currentUser?.uid,
     });

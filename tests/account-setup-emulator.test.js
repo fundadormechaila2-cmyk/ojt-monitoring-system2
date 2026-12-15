@@ -62,7 +62,7 @@ test("admins create separate accounts and Firebase setup links work", async (t) 
   });
   const coordinator = await service.createCoordinatorLoginAccount({
     fullName: "Alex Coordinator", email: "coordinator@example.test",
-    department: "BSIT", createdBy: admin.user.uid,
+    phone: "09123456789", department: "BSIT", createdBy: admin.user.uid,
   });
   assert.equal(student.emailStatus, "Sent");
   assert.equal(coordinator.emailStatus, "Sent");
@@ -70,6 +70,7 @@ test("admins create separate accounts and Firebase setup links work", async (t) 
   assert.equal((await getDoc(doc(firebase.db, "students", "roster"))).data().studentUid, student.uid);
   assert.equal((await getDoc(doc(firebase.db, "studentsAccount", student.uid))).data().role, "student");
   assert.equal((await getDoc(doc(firebase.db, "coordinatorsAccount", coordinator.uid))).data().role, "coordinator");
+  assert.equal((await getDoc(doc(firebase.db, "coordinatorsAccount", coordinator.uid))).data().phone, "09123456789");
   assert.equal((await getDoc(doc(firebase.db, "coordinatorsAccount", student.uid))).exists(), false);
   assert.equal((await getDoc(doc(firebase.db, "studentsAccount", coordinator.uid))).exists(), false);
   assert.equal((await service.resendStudentAccountNotification("roster")).emailStatus, "Sent");
