@@ -22,6 +22,7 @@ import { roleAccountRef, toRoleProfile } from "./accountCollections";
 import { departmentFields, recordDepartmentId, studentDepartmentFields } from "../constants/departments";
 import { accountFunctionError } from "./accountFunctionError";
 import { isAccountLive } from "./recordState";
+import { passwordResetActionSettings } from "./passwordResetAction";
 
 async function callAccountFunction(name, data) {
   try {
@@ -76,7 +77,11 @@ async function writeSetupStatus(uid, role, studentRecordId, status) {
 
 async function sendSetupNotification(uid, role, studentRecordId, email) {
   try {
-    await sendPasswordResetEmail(secondaryAuth, email);
+    await sendPasswordResetEmail(
+      secondaryAuth,
+      email,
+      passwordResetActionSettings(),
+    );
   } catch (error) {
     console.error("Unable to send password setup email:", error);
     try {
